@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- A clipboard-write command followed by a long enough remainder, such as a large here-doc, could get past the hook. The command was piped into `grep -q`, which exits at its first match, so the writer could die of SIGPIPE and `set -o pipefail` made the check allow the command. The four checks for `pbcopy`, `wl-copy`, `clip.exe` and `clip` no longer pipe into `grep -q`.
+
 ## [2.0.1] - 2026-10-28
 
 ### Added
