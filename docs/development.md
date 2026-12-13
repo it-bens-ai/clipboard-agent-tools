@@ -76,7 +76,7 @@ Run the Pi E2E suite with `.bats/bats-core/bin/bats plugin-tests/clipboard-copy/
 
 CI in `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests when `plugins/**`, `plugin-tests/**`, `.mcp-sdk.lock`, `.shellcheckrc`, `.gitignore`, `.github/workflows/ci.yml`, `.github/workflows/npm-publish.yml`, `.github/scripts/**`, `package.json`, `package-lock.json`, `tsconfig.json`, or `eslint.config.mjs` change. Documentation-only changes outside those paths do not trigger CI.
 
-Its Ubuntu job checks out the repository, sets up Node.js 24, and runs `npm ci`. The job runs as two matrix legs: the `oldest` leg installs Pi 1.0.0 over the locked version after `npm ci` and checks that it was installed, and the `latest` leg keeps the version pinned in `package.json`. To raise the oldest supported version, edit `pi-version` in `ci.yml`.
+Its Ubuntu job checks out the repository, sets up Node.js 26, and runs `npm ci`. The job runs as two matrix legs: the `oldest` leg installs Pi 1.5.1 with its `pi-ai` and `pi-mcp` packages over the locked versions after `npm ci` and checks that they were installed, and the `latest` leg keeps the version pinned in `package.json`. To raise the oldest supported version, edit `pi-version` in `ci.yml`.
 
 The job then installs jq and runs the version check, type-check, lint, and Node tests. Next it installs ShellCheck 0.11.0 and runs ShellCheck and the vendored SDK check. Finally it installs BATS core 1.14.0 and assert 2.2.4 (with support), then runs the BATS suite.
 

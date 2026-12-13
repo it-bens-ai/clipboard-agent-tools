@@ -19,9 +19,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test, { type TestContext } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { createMcpToolName } from "@earendil-works/pi-mcp";
 import clipboardCopy from "../../../plugins/clipboard-copy/pi/index.ts";
 import { type FakeMcpServerConfig, type FakePi, type Handler, registerOnFakePi } from "./fake-pi.ts";
-import { piMcpToolName, piResolveEnvironmentValue, piValidateMcpServerConfig } from "./pi-internals.ts";
+import { piResolveEnvironmentValue, piValidateMcpServerConfig } from "./pi-internals.ts";
 import { makeTemporaryDirectory } from "./temporary-directory.ts";
 
 const PLUGIN_DIR = fileURLToPath(new URL("../../../plugins/clipboard-copy", import.meta.url));
@@ -429,8 +430,8 @@ test("a session-start failure goes to stderr when pi has no UI", async (t) => {
 
 test("a bash command piping into pbcopy is blocked with a reason naming pi's clipboard tools", async (t) => {
   const { ctx } = makeContext(makeTemporaryDirectory(t), "tui", true);
-  const copyTool = await piMcpToolName(SERVER_NAME, "clipboard_copy");
-  const copyFileTool = await piMcpToolName(SERVER_NAME, "clipboard_copy_file");
+  const copyTool = createMcpToolName(SERVER_NAME, "clipboard_copy");
+  const copyFileTool = createMcpToolName(SERVER_NAME, "clipboard_copy_file");
 
   const result = await handler(register(t), "tool_call")({ input: { command: "echo x | pbcopy" }, toolName: "bash" }, ctx);
 
@@ -503,7 +504,7 @@ for (const { label, sequence, tmux } of [
     const dir = await handoffDirectory(fake);
     const handoffLine = serverHandoffLine(t, dir, "hello", tmux);
     const handoffFile = path.join(dir, handoffLine.slice("OSC 52 handoff: ".length));
-    const toolName = await piMcpToolName(SERVER_NAME, "clipboard_copy");
+    const toolName = createMcpToolName(SERVER_NAME, "clipboard_copy");
     const { ctx } = makeContext(dir, "tui", true);
 
     const { result, written } = runToolResult(t, fake, toolResultEvent(toolName, `${SUMMARY}\n${handoffLine}`), ctx, true);
@@ -526,7 +527,7 @@ for (const tool of serverToolNames()) {
     if (serverName === undefined) {
       throw new Error("the extension registered no server");
     }
-    const toolName = await piMcpToolName(serverName, tool);
+    const toolName = createMcpToolName(serverName, tool);
     const { ctx } = makeContext(dir, "tui", true);
 
     const { result, written } = runToolResult(t, fake, toolResultEvent(toolName, `${SUMMARY}\nOSC 52 handoff: ${HANDOFF_NAME}`), ctx, true);
@@ -542,7 +543,7 @@ for (const mode of ["print", "json", "rpc"]) {
     const fake = await registerStarted(t);
     const dir = await handoffDirectory(fake);
     writeFileSync(path.join(dir, HANDOFF_NAME), OSC52_SEQUENCE);
-    const toolName = await piMcpToolName(SERVER_NAME, "clipboard_copy");
+    const toolName = createMcpToolName(SERVER_NAME, "clipboard_copy");
     const { ctx } = makeContext(dir, mode, mode === "rpc");
 
     const { result, written } = runToolResult(t, fake, toolResultEvent(toolName, `${SUMMARY}\nOSC 52 handoff: ${HANDOFF_NAME}`), ctx, true);
@@ -562,7 +563,7 @@ test("a handoff in pi's interactive mode without a terminal on stdout is an erro
   const fake = await registerStarted(t);
   const dir = await handoffDirectory(fake);
   writeFileSync(path.join(dir, HANDOFF_NAME), OSC52_SEQUENCE);
-  const toolName = await piMcpToolName(SERVER_NAME, "clipboard_copy");
+  const toolName = createMcpToolName(SERVER_NAME, "clipboard_copy");
   const { ctx } = makeContext(dir, "tui", true);
 
   const { result, written } = runToolResult(t, fake, toolResultEvent(toolName, `${SUMMARY}\nOSC 52 handoff: ${HANDOFF_NAME}`), ctx, false);
@@ -581,7 +582,7 @@ test("a handoff file without an OSC 52 sequence is an error, is not written, and
   const fake = await registerStarted(t);
   const dir = await handoffDirectory(fake);
   writeFileSync(path.join(dir, HANDOFF_NAME), "\u{1B}]0;window title\u{07}");
-  const toolName = await piMcpToolName(SERVER_NAME, "clipboard_copy");
+  const toolName = createMcpToolName(SERVER_NAME, "clipboard_copy");
   const { ctx } = makeContext(dir, "tui", true);
 
   const { result, written } = runToolResult(t, fake, toolResultEvent(toolName, `${SUMMARY}\nOSC 52 handoff: ${HANDOFF_NAME}`), ctx, true);
@@ -604,7 +605,7 @@ for (const { label, targetDirectory } of [
     const target = path.join(targetDirectory(t, dir), "sequence");
     writeFileSync(target, OSC52_SEQUENCE);
     symlinkSync(target, path.join(dir, HANDOFF_NAME));
-    const toolName = await piMcpToolName(SERVER_NAME, "clipboard_copy");
+    const toolName = createMcpToolName(SERVER_NAME, "clipboard_copy");
     const { ctx } = makeContext(dir, "tui", true);
     const reason = openFailureMessage(path.join(dir, HANDOFF_NAME), "ELOOP");
 
@@ -624,7 +625,7 @@ test("a handoff name holding an empty directory is an error, and the directory i
   const fake = await registerStarted(t);
   const dir = await handoffDirectory(fake);
   mkdirSync(path.join(dir, HANDOFF_NAME));
-  const toolName = await piMcpToolName(SERVER_NAME, "clipboard_copy");
+  const toolName = createMcpToolName(SERVER_NAME, "clipboard_copy");
   const { ctx } = makeContext(dir, "tui", true);
 
   const { result, written } = runToolResult(t, fake, toolResultEvent(toolName, `${SUMMARY}\nOSC 52 handoff: ${HANDOFF_NAME}`), ctx, true);
@@ -646,7 +647,7 @@ test("a handoff name holding a directory that cannot be removed is an error that
   const entry = path.join(dir, HANDOFF_NAME);
   mkdirSync(entry);
   writeFileSync(path.join(entry, "inside"), OSC52_SEQUENCE);
-  const toolName = await piMcpToolName(SERVER_NAME, "clipboard_copy");
+  const toolName = createMcpToolName(SERVER_NAME, "clipboard_copy");
   const { ctx } = makeContext(dir, "tui", true);
   const removal = failureMessage(() => {
     rmdirSync(entry);
@@ -681,7 +682,7 @@ test("a FIFO at the handoff name is an error without waiting for a writer, and t
   t.after(() => {
     watchdog.kill("SIGKILL");
   });
-  const toolName = await piMcpToolName(SERVER_NAME, "clipboard_copy");
+  const toolName = createMcpToolName(SERVER_NAME, "clipboard_copy");
   const { ctx } = makeContext(dir, "tui", true);
 
   const { result, written } = runToolResult(t, fake, toolResultEvent(toolName, `${SUMMARY}\nOSC 52 handoff: ${HANDOFF_NAME}`), ctx, true);
@@ -701,7 +702,7 @@ test("a FIFO at the handoff name is an error without waiting for a writer, and t
 test("a handoff naming a missing file is an error that says why", async (t) => {
   const fake = await registerStarted(t);
   const dir = await handoffDirectory(fake);
-  const toolName = await piMcpToolName(SERVER_NAME, "clipboard_copy");
+  const toolName = createMcpToolName(SERVER_NAME, "clipboard_copy");
   const { ctx } = makeContext(dir, "tui", true);
   const reason = openFailureMessage(path.join(dir, HANDOFF_NAME), "ENOENT");
 
@@ -714,8 +715,8 @@ test("a handoff naming a missing file is an error that says why", async (t) => {
   assert.deepEqual(written, []);
 });
 
-test("a handoff result before the session starts is an error saying there is no handoff directory", async (t) => {
-  const toolName = await piMcpToolName(SERVER_NAME, "clipboard_copy");
+test("a handoff result before the session starts is an error saying there is no handoff directory", (t) => {
+  const toolName = createMcpToolName(SERVER_NAME, "clipboard_copy");
   const { ctx } = makeContext(makeTemporaryDirectory(t), "tui", true);
 
   const { result, written } = runToolResult(
@@ -735,8 +736,8 @@ test("a handoff result before the session starts is an error saying there is no 
   assert.deepEqual(written, []);
 });
 
-test("a result without a handoff line before the session starts is left unchanged", async (t) => {
-  const toolName = await piMcpToolName(SERVER_NAME, "clipboard_copy");
+test("a result without a handoff line before the session starts is left unchanged", (t) => {
+  const toolName = createMcpToolName(SERVER_NAME, "clipboard_copy");
   const { ctx } = makeContext(makeTemporaryDirectory(t), "tui", true);
 
   const { result, written } = runToolResult(t, register(t), toolResultEvent(toolName, "Copied 5 bytes to clipboard via pbcopy"), ctx, true);

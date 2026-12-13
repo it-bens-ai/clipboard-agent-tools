@@ -21,18 +21,6 @@ export async function loadPiInternal<T>(relativePath: string, exportNames: reado
   return loaded as unknown as T;
 }
 
-export interface McpToolsModule {
-  createMcpToolName: (server: string, tool: string, isTaken?: (name: string) => boolean) => string;
-}
-
-/**
-pi's own name for a tool of an MCP server, from pi's MCP bridge.
-*/
-export async function piMcpToolName(server: string, tool: string): Promise<string> {
-  const { createMcpToolName } = await loadPiInternal<McpToolsModule>("extensions/mcp/tools.js", ["createMcpToolName"]);
-  return createMcpToolName(server, tool);
-}
-
 interface ResolveConfigValueModule {
   resolveConfigValueUncached: (config: string, env?: NodeJS.ProcessEnv) => string | undefined;
 }

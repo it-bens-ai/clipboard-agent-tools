@@ -27,7 +27,7 @@ The [`clipboard-copy`](./plugins/clipboard-copy/) plugin runs a Bash MCP server 
 - `ps` and `mkfifo`, used by the MCP core to supervise tool-call processes
 - `base64` or `openssl`, used only by the OSC 52 fallback
 - A platform clipboard utility when you want to skip OSC 52; [Backends](./plugins/clipboard-copy/docs/backends.md#native-clipboard-utilities) lists them per platform
-- Pi only: Node.js 22.19+ and Pi 1.x. Pi support covers macOS and Linux; [Pi](./plugins/clipboard-copy/docs/pi.md#supported-versions) lists the tested Pi versions.
+- Pi only: Node.js 22.19+ and Pi 1.5.1 or newer. Pi support covers macOS and Linux; [Pi](./plugins/clipboard-copy/docs/pi.md#supported-versions) lists the tested Pi versions.
 
 ## Install
 
