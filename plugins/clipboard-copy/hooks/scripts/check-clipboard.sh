@@ -23,24 +23,24 @@ validate_clipboard_host
 HINT="Use clipboard_copy with the text directly, or clipboard_copy_file with an absolute path when the content is already on disk."
 
 # pbcopy (macOS) — always writes to clipboard.
-if echo "$COMMAND" | grep -qE '(^|;|&&|\|)\s*pbcopy(\s|$)'; then
+if grep -qE '(^|;|&&|\|)\s*pbcopy(\s|$)' <<< "$COMMAND"; then
     block_clipboard "clipboard_copy" "$HINT"
 fi
 
 # wl-copy (Linux Wayland) — always writes to clipboard.
-if echo "$COMMAND" | grep -qE '(^|;|&&|\|)\s*wl-copy(\s|$)'; then
+if grep -qE '(^|;|&&|\|)\s*wl-copy(\s|$)' <<< "$COMMAND"; then
     block_clipboard "clipboard_copy" "$HINT"
 fi
 
 # clip.exe (WSL) — always writes to clipboard.
-if echo "$COMMAND" | grep -qE '(^|;|&&|\|)\s*clip\.exe(\s|$)'; then
+if grep -qE '(^|;|&&|\|)\s*clip\.exe(\s|$)' <<< "$COMMAND"; then
     block_clipboard "clipboard_copy" "$HINT"
 fi
 
 # clip (Windows Cygwin/MSYS) — always writes to clipboard.
 # Anchored to the start of a command segment to avoid matching unrelated
 # binaries like 'clipper' or paths containing 'clip-'.
-if echo "$COMMAND" | grep -qE '(^|;|&&|\|)\s*clip(\s|$)'; then
+if grep -qE '(^|;|&&|\|)\s*clip(\s|$)' <<< "$COMMAND"; then
     block_clipboard "clipboard_copy" "$HINT"
 fi
 

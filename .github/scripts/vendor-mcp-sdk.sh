@@ -141,7 +141,7 @@ download_sdk() {
 
     # A tag that exists but carries no such file, or a proxy error page, both
     # arrive as a 200 with the wrong bytes. The SDK is a shell script.
-    if [[ ! -s "$destination" ]] || ! head -n 1 -- "$destination" | grep -q '^#!'; then
+    if [[ ! -s "$destination" ]] || ! grep -q '^#!' < <(head -n 1 -- "$destination"); then
         printf 'Downloaded file is not a shell script: %s\n' "$url" >&2
         return 1
     fi

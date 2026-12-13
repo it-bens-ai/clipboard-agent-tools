@@ -24,6 +24,33 @@ SCRIPT="check-clipboard.sh"
     assert_hook_blocks "$SCRIPT" 'pbcopy < "quoted file.txt"' "clipboard_copy"
 }
 
+# Run the hook with a JSON payload read from a file, so a command larger than
+# the kernel's argument limit can go in on stdin.
+# Arguments: script, payload file.
+run_hook_from_file() {
+    local script="$1" payload="$2"
+    run bash "${SCRIPTS_DIR}/${script}" < "$payload"
+}
+
+# bats test_tags=block,pbcopy,large
+@test "blocks pbcopy at the start of a command longer than the pipe buffer" {
+    # A pipe into `grep -q` lets grep exit at its first match; the writer then
+    # dies of SIGPIPE, and `set -o pipefail` turns that into a failed check, so
+    # the hook allowed the command. The tail is far larger than the pipe buffer
+    # on either platform, which keeps the writer writing long enough for the
+    # race to hit.
+    local command_file="${BATS_TEST_TMPDIR}/command"
+    local payload="${BATS_TEST_TMPDIR}/payload"
+    {
+        printf 'pbcopy < f.txt\n'
+        head -c 2000000 /dev/zero | tr '\0' 'a'
+    } > "$command_file"
+    jq -Rs '{tool_input: {command: .}}' "$command_file" > "$payload"
+
+    run_hook_from_file "$SCRIPT" "$payload"
+    assert_failure 2
+}
+
 # bats test_tags=block,pbcopy
 @test "blocks pbcopy after && chain" {
     run_hook "$SCRIPT" "cd /tmp && pbcopy < f.txt"
