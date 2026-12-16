@@ -28,7 +28,7 @@ Each suite carries the file tag `clipboard-copy` plus one area tag: `hook`, `det
 - `pi_e2e.bats` — the real Pi binary (`node_modules/.bin/pi`) offline with a scripted model (`fixtures/pi/driver.ts`) and a stubbed `pbcopy`. Scenarios: `deferred` (Git-clone and `npm pack` layouts), `osc52`, and `tui` under a pseudo-terminal.
 - `pi/gate.test.ts` — `runScript` and `runGate`: input, environment, exit statuses, a missing script, blank stderr, the timeout, and kill failures.
 - `pi/index.test.ts` — the extension against a fake Pi (`pi/fake-pi.ts`) and Pi's own validators (`pi/pi-internals.ts`) and tool naming (`@earendil-works/pi-mcp`): registration, directive, Bash check failures, and every `handBack` outcome.
-- `pi/tool-search-ranking.test.ts` — the server description shares no search term with a tool name in Pi's `searchCatalog` (the ranking behind `tool_search`), Pi declares every tool's input schema, and the server description fits within the length Pi ranks. Skipped on Pi before 1.9.0, where the ranking is not exposed.
+- `pi/tool-search-ranking.test.ts` — the server description shares no search term with a tool name in Pi's `searchCatalog` (the ranking behind `tool_search`), Pi declares every tool's input schema, and the server description fits within the length Pi ranks. Skipped on Pi 1.x before 1.9.0, which has no `searchCatalog` or `isMcpInputSchemaDeclarable`.
 - `pi/temporary-directory.ts` — `makeTemporaryDirectory(t)`, a per-test temp directory the Node test files import.
 
 `pi_e2e.bats` skips without `npm ci`. It needs GNU `timeout` or `gtimeout`, and a `script` that takes a command (BSD) or `-c` (util-linux).

@@ -48,13 +48,14 @@ function installedPiVersion(): string {
   return manifest.version;
 }
 
-// Pi ranks `tool_search` through `searchCatalog` from 1.9.0; earlier releases ranked inside pi-coding-agent.
+// From 1.9.0, Pi ranks `tool_search` through `searchCatalog`, checks MCP input schemas with
+// `isMcpInputSchemaDeclarable`, and cuts server descriptions to 250 characters; earlier releases do none of this.
 function skipReason(version: string): false | string {
   const [major, minor] = version.split(".").map(Number);
   if (major === undefined || minor === undefined || !Number.isSafeInteger(major) || !Number.isSafeInteger(minor)) {
     throw new TypeError(`pi-coding-agent version "${version}" does not start with major.minor`);
   }
-  return major === 1 && minor < 9 ? `pi ${version} ranks tool_search inside pi-coding-agent; searchCatalog exists from 1.9.0` : false;
+  return major === 1 && minor < 9 ? `pi ${version} has no searchCatalog or isMcpInputSchemaDeclarable; both exist from 1.9.0` : false;
 }
 
 const PI_VERSION = installedPiVersion();
@@ -149,7 +150,13 @@ test("the server description shares no search term with any tool name", { skip: 
     tools: names.map((name) => ({ description: "", inputSchema: { type: "object" }, name })),
   };
 
-  const found = searchCatalog(catalog, await registeredDescription(t), names.length).map((tool) => tool.name);
+  const description = await registeredDescription(t);
+  const control = { namespaces: [], tools: [{ description, inputSchema: { type: "object" }, name: "control" }] };
 
-  assert.deepEqual(found, []);
+  // A description without a search term, only stop words or punctuation, would find nothing either way.
+  assert.equal(searchCatalog(control, description, 1).length, 1, "the server description has no search term");
+  assert.deepEqual(
+    searchCatalog(catalog, description, names.length).map((tool) => tool.name),
+    [],
+  );
 });
