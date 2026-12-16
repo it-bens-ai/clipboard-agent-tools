@@ -186,6 +186,7 @@ export default tseslint.config(
       // Node.js rules
       ...nodePlugin.configs['flat/recommended-module'].rules,
       'n/no-missing-import': 'off', // TypeScript resolves imports, including the .ts extensions
+      'n/require-child-process-timeout': 'error', // Every child process call carries a timeout so a hang fails instead of blocking
 
       // General strict rules
       'no-console': 'error',

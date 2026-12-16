@@ -166,7 +166,6 @@ assert_tool_result() {
     printf '#!/bin/sh\ntouch "%s/openssl-ran"\nexit 1\n' "${BATS_TEST_TMPDIR}" > "${bin}/openssl"
     chmod +x "${bin}/base64" "${bin}/openssl"
 
-    # shellcheck disable=SC2016  # Pass literal positional parameters to the child shell.
     run --separate-stderr env PATH="${bin}:${PATH}" bash -c \
         'source "$1"; printf x | _clipboard_write_backend osc52 75001' _ "${LIB_DIR}/clipboard.sh"
 
@@ -297,7 +296,6 @@ assert_tool_result() {
 
 # bats test_tags=error,size,args
 @test "a handoff without a byte count is refused before the encoder runs" {
-    # shellcheck disable=SC2016  # Pass literal positional parameters to the child shell.
     run --separate-stderr env CLIPBOARD_COPY_HOST=pi bash -c \
         'source "$1"; export CLIPBOARD_COPY_OSC52_DIR="$2"; printf x | _clipboard_write_backend osc52' \
         _ "${LIB_DIR}/clipboard.sh" "${HANDOFF_DIR}"
@@ -313,7 +311,6 @@ assert_tool_result() {
     # Creating a directory owned by another user needs root; the check itself is
     # the shell's -O, which cannot be stubbed. The library is sourced in a child
     # shell and the ownership helper overridden to report a foreign owner.
-    # shellcheck disable=SC2016  # Pass literal positional parameters to the child shell.
     run --separate-stderr bash -c '
         source "$1"
         _clipboard_owned_by_current_user() { return 1; }
@@ -398,7 +395,6 @@ assert_tool_result() {
     local request
     request=$(jq -cn '{jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"clipboard_copy",arguments:{text:"hello"}}}')
 
-    # shellcheck disable=SC2016  # Pass literal positional parameters to the child shell.
     run --separate-stderr env -u CLIPBOARD_COPY_OSC52_DIR CLIPBOARD_COPY_HOST=pi perl -MPOSIX -e "${detached}" bash -c 'printf "%s\n" "$1" | bash "$2"' _ "${request}" "${SERVER}"
 
     assert_success
@@ -421,7 +417,6 @@ assert_tool_result() {
     local request
     request=$(jq -cn '{jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"clipboard_copy",arguments:{text:"hello"}}}')
 
-    # shellcheck disable=SC2016  # Pass literal positional parameters to the child shell.
     run --separate-stderr env CLIPBOARD_COPY_HOST=pi CLIPBOARD_COPY_OSC52_DIR= perl -MPOSIX -e "${detached}" bash -c 'printf "%s\n" "$1" | bash "$2"' _ "${request}" "${SERVER}"
 
     assert_success
@@ -447,7 +442,6 @@ run_handoff() {
     local call="${BATS_TEST_TMPDIR}/call"
     mkdir -p "${call}"
 
-    # shellcheck disable=SC2016  # Pass literal positional parameters and the body to the child shell.
     run --separate-stderr bash -c '
         source "$1"
         export MCP_CALL_TMPDIR="$2" CLIPBOARD_COPY_OSC52_DIR="$3"
@@ -463,7 +457,6 @@ run_handoff() {
 @test "the note names the handoff file the same shell created" {
     printf '%s' $'\e]52;c;aGVsbG8=\a' > "${BATS_TEST_TMPDIR}/expected"
 
-    # shellcheck disable=SC2016  # The body is passed to the child shell unevaluated.
     run_handoff 'handoff || exit 1; note' $'\e]52;c;aGVsbG8=\a'
 
     assert_success
@@ -490,7 +483,6 @@ run_handoff() {
 
 # bats test_tags=error,dispatch
 @test "an unknown backend is refused with an error naming it" {
-    # shellcheck disable=SC2016  # Pass literal positional parameters to the child shell.
     run --separate-stderr bash -c 'source "$1"; printf "hello" | _clipboard_write_backend unknown-backend' \
         _ "${LIB_DIR}/clipboard.sh"
 

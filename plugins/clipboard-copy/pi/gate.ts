@@ -43,7 +43,7 @@ export function runScript(
     // Own process group, so the timeout can kill grandchildren that hold the stdio pipes open
     // and would otherwise keep `close` from firing. `bash` comes from PATH, as it does for the hooks
     // on Claude Code and Codex.
-    // eslint-disable-next-line sonarjs/no-os-command-from-path
+    // eslint-disable-next-line sonarjs/no-os-command-from-path, n/require-child-process-timeout -- the timer below kills the whole process group with kill(-pid), which Node's timeout option cannot do
     const child = spawn("bash", [script], { detached: true, env });
     let stdout = "";
     let stderr = "";

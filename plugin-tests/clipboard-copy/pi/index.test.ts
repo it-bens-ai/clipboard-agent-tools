@@ -237,6 +237,7 @@ function serverHandoffLine(t: TestContext, dir: string, text: string, tmux: stri
     encoding: "utf8",
     env,
     input: text,
+    timeout: 10_000,
   });
   assert.match(stdout, /^OSC 52 handoff: osc52\.[\dA-Za-z]{8}\n$/);
   return stdout.slice(0, -1);
@@ -673,11 +674,12 @@ test("a FIFO at the handoff name is an error without waiting for a writer, and t
   const fifo = path.join(dir, HANDOFF_NAME);
   // `mkfifo` comes from PATH, as the system's own utility.
   // eslint-disable-next-line sonarjs/no-os-command-from-path
-  execFileSync("mkfifo", [fifo]);
+  execFileSync("mkfifo", [fifo], { timeout: 10_000 });
   const marker = path.join(makeTemporaryDirectory(t), "watchdog-unblocked");
   // eslint-disable-next-line sonarjs/no-os-command-from-path
   const watchdog = spawn("bash", ["-c", 'sleep 2; if [[ -p "$1" ]]; then : > "$2"; exec 3> "$1"; fi', "bash", fifo, marker], {
     stdio: "ignore",
+    timeout: 10_000,
   });
   t.after(() => {
     watchdog.kill("SIGKILL");

@@ -7,14 +7,12 @@ load 'test_helper/common_setup'
 PROMPTS_DIR="${PLUGIN_DIR}/hooks/prompts"
 
 run_session_start() {
-    # shellcheck disable=SC2016  # Pass literal positional parameters to the child shell.
     run env -u CLIPBOARD_COPY_HOST bash -c 'echo "{}" | bash "$1"' _ "$SESSION_SCRIPT"
 }
 
 # Run a session-start script with the given CLIPBOARD_COPY_HOST, stderr kept apart.
 # Arguments: host value, script path.
 run_session_start_on_host() {
-    # shellcheck disable=SC2016  # Pass literal positional parameters to the child shell.
     run --separate-stderr env CLIPBOARD_COPY_HOST="$1" bash -c 'echo "{}" | bash "$1"' _ "$2"
 }
 
@@ -210,7 +208,6 @@ extract_context() {
     cp "$SESSION_SCRIPT" "${hooks}/scripts/session-start.sh"
     cp "${SCRIPTS_DIR}/lib/common.sh" "${hooks}/scripts/lib/"
 
-    # shellcheck disable=SC2016  # Pass literal positional parameters to the child shell.
     run --separate-stderr bash -c 'echo "{}" | bash "$1"' _ "${hooks}/scripts/session-start.sh"
 
     assert_failure 1
@@ -228,7 +225,6 @@ extract_context() {
         ln -s "$(command -v "$tool")" "${bin}/${tool}"
     done
 
-    # shellcheck disable=SC2016  # Pass literal positional parameters to the child shell.
     run --separate-stderr bash -c 'echo "{}" | PATH="$1" bash "$2"' _ "$bin" "$SESSION_SCRIPT"
 
     assert_failure 1
