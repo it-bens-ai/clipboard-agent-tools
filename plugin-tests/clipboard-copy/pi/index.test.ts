@@ -288,7 +288,9 @@ test("loading the extension creates no handoff directory and registers no server
   assert.equal(fake.servers.size, 0);
 });
 
-test("on session start the server is registered with the bundled server script, the pi host, deferred exposure, and its description", async (t) => {
+test("on session start the server is registered with the bundled server script, the pi host, codemode exposure, and its description", async (t) => {
+  // Fail vector: deferred exposure makes pi declare the tools mid-session once tool_search loads them,
+  // which invalidates the prompt cache on providers that cannot add tools in place (#23).
   const fake = await registerStarted(t);
 
   const server = registeredServer(fake);
@@ -297,7 +299,7 @@ test("on session start the server is registered with the bundled server script, 
     command: path.join(PLUGIN_DIR, "mcp-server-clipboard", "server.sh"),
     description: DESCRIPTION,
     env: { CLIPBOARD_COPY_HOST: "pi", CLIPBOARD_COPY_OSC52_DIR: await handoffDirectory(fake) },
-    exposure: "deferred",
+    exposure: "codemode",
   });
 });
 

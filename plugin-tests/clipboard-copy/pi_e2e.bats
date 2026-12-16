@@ -249,9 +249,9 @@ setup_file() {
     # The scenarios only read the layouts, so they run concurrently. Each failure is collected so
     # setup_file still fails with every job's streamed output.
     local -a scenario_pids=()
-    run_pi_scenario git deferred &
+    run_pi_scenario git codemode &
     scenario_pids+=("$!")
-    run_pi_scenario npm deferred &
+    run_pi_scenario npm codemode &
     scenario_pids+=("$!")
     run_pi_scenario git osc52 &
     scenario_pids+=("$!")
@@ -287,28 +287,6 @@ assert_tool_error_contains() {
     assert_output --partial "$3"
 }
 
-# Fails unless the tool call ended as an error whose text is exactly the expected text.
-# Args: $1=run, $2=toolCallId, $3=expected text
-assert_tool_error_is() {
-    local result
-    result=$(tool_result "$1" "$2")
-    run jq -r '.isError' <<<"${result}"
-    assert_output "true"
-    run jq -r '.text' <<<"${result}"
-    assert_output "$3"
-}
-
-# Fails unless the tool call succeeded with exactly the expected text.
-# Args: $1=run, $2=toolCallId, $3=expected text
-assert_tool_result_is() {
-    local result
-    result=$(tool_result "$1" "$2")
-    run jq -r '.isError' <<<"${result}"
-    assert_output "false"
-    run jq -r '.text' <<<"${result}"
-    assert_output "$3"
-}
-
 # Prints {"isError": …, "text": …} for one tool result as the model saw it, from
 # the request trace. Interactive mode writes no JSON event stream, so the trace
 # is the record of the tool's result there.
@@ -320,29 +298,66 @@ traced_tool_result() {
     ' "${BATS_FILE_TMPDIR}/$1/trace.jsonl" | tail -n 1
 }
 
-# Fails unless the traced tool result succeeded with exactly the expected text.
-# Args: $1=run, $2=toolCallId, $3=expected text
-assert_traced_tool_result_is() {
+# Prints a codemode call's result text with the wall-time value replaced by <n>,
+# the one host-dependent part of the text.
+# Args: $1=result text
+normalize_wall_time() {
+    sed -E '2s/^Wall time [0-9]+(\.[0-9]+)? seconds$/Wall time <n> seconds/' <<<"$1"
+}
+
+# Prints the text a successful codemode script whose return value is the given
+# JSON produces, with the wall-time value as normalize_wall_time leaves it.
+# Args: $1=returned value as compact JSON
+script_completed_text() {
+    printf 'Script completed\nWall time <n> seconds\nOutput:\n%s' "$1"
+}
+
+# Fails unless the codemode call succeeded and its script returned exactly the
+# expected value.
+# Args: $1=run, $2=toolCallId, $3=returned value as compact JSON
+assert_codemode_result_is() {
+    local result
+    result=$(tool_result "$1" "$2")
+    run jq -r '.isError' <<<"${result}"
+    assert_output "false"
+    run normalize_wall_time "$(jq -r '.text' <<<"${result}")"
+    assert_output "$(script_completed_text "$3")"
+}
+
+# Fails unless the traced codemode result succeeded and its script returned
+# exactly the expected value.
+# Args: $1=run, $2=toolCallId, $3=returned value as compact JSON
+assert_traced_codemode_result_is() {
     local result
     result=$(traced_tool_result "$1" "$2")
     run jq -r '.isError' <<<"${result}"
     assert_output "false"
-    run jq -r '.text' <<<"${result}"
-    assert_output "$3"
+    run normalize_wall_time "$(jq -r '.text' <<<"${result}")"
+    assert_output "$(script_completed_text "$3")"
 }
 
-# Fails unless tool_search answered with exactly one bullet, the named tool.
-# Args: $1=run, $2=toolCallId, $3=tool name
-assert_tool_search_loads_one_tool() {
-    local result text
-    result=$(tool_result "$1" "$2")
-    run jq -r '.isError' <<<"${result}"
-    assert_output "false"
-    text=$(jq -r '.text' <<<"${result}")
-    run grep -c -E '^- [^[:space:]]+: ' <<<"${text}"
-    assert_output "1"
-    run grep -c -- "^- $3: " <<<"${text}"
-    assert_output "1"
+# Fails unless the first request's leading system message declares codemode and
+# neither clipboard-copy tool.
+# Args: $1=run
+assert_first_request_declares_codemode_only() {
+    local first_system
+    first_system=$(jq -nc 'first(inputs) | .[0]' "${BATS_FILE_TMPDIR}/$1/trace.jsonl")
+    run jq -r '.role' <<<"${first_system}"
+    assert_output "system"
+    run jq -c '[.toolsAdded[].name | select(. == "codemode" or startswith("mcp__clipboard_copy__"))]' <<<"${first_system}"
+    assert_output '["codemode"]'
+}
+
+# Fails unless the run made the expected number of model requests and no system
+# message in any of them adds or removes a clipboard-copy tool or tool_search.
+# Args: $1=run, $2=expected request count
+assert_no_request_changes_clipboard_declarations() {
+    local trace="${BATS_FILE_TMPDIR}/$1/trace.jsonl"
+    run jq -s 'length' "${trace}"
+    assert_output "$2"
+    run jq -nc '[inputs[] | select(.role == "system") | (.toolsAdded // [])[], (.toolsRemoved // [])[] | .name
+        | select(. == "mcp__clipboard_copy__clipboard_copy" or . == "mcp__clipboard_copy__clipboard_copy_file" or . == "tool_search")]' "${trace}"
+    assert_output '[]'
 }
 
 # Fails unless the first model request carries the clipboard_copy section with
@@ -376,7 +391,7 @@ assert_pbcopy_invocations() {
 }
 
 # ============================================================================
-# Scenario `deferred` — a stubbed pbcopy is the detected backend
+# Scenario `codemode` — a stubbed pbcopy is the detected backend
 # ============================================================================
 
 @test "git layout: npm install in the clone leaves the working tree clean" {
@@ -384,77 +399,88 @@ assert_pbcopy_invocations() {
     assert_output ""
 }
 
-@test "git layout: tool_search for clipboard_copy loads only mcp__clipboard_copy__clipboard_copy" {
-    # Fails when the query ranks clipboard_copy_file first, or loads both.
-    assert_tool_search_loads_one_tool git-deferred search-copy mcp__clipboard_copy__clipboard_copy
-}
-
-@test "git layout: clipboard_copy sends hello pi to the pbcopy backend" {
-    # Fails when the MCP call does not reach the stub, or changes the bytes.
-    assert_tool_result_is git-deferred copy-text "Copied 8 bytes to clipboard via pbcopy"
-    run cat "${BATS_FILE_TMPDIR}/git-deferred/pbcopy.log.1"
+@test "git layout: a codemode script's clipboard_copy sends hello pi to the pbcopy backend" {
+    # Fails when the nested MCP call does not reach the stub, changes the bytes, or the script
+    # receives something other than the server's CallToolResult.
+    assert_codemode_result_is git-codemode copy-text \
+        '{"content":[{"type":"text","text":"Copied 8 bytes to clipboard via pbcopy"}],"isError":false}'
+    run cat "${BATS_FILE_TMPDIR}/git-codemode/pbcopy.log.1"
     assert_output "hello pi"
 }
 
-@test "git layout: tool_search for clipboard_copy_file loads only mcp__clipboard_copy__clipboard_copy_file" {
-    # Fails when the second search loads nothing or the wrong tool.
-    assert_tool_search_loads_one_tool git-deferred search-copy-file mcp__clipboard_copy__clipboard_copy_file
-}
-
-@test "git layout: clipboard_copy_file sends the file's bytes to the pbcopy backend" {
+@test "git layout: a codemode script's clipboard_copy_file sends the file's bytes to the pbcopy backend" {
     # Fails when the path argument never reaches the server, or bytes change.
-    assert_tool_result_is git-deferred copy-file \
-        "Copied 20 bytes from ${BATS_FILE_TMPDIR}/git-deferred/payload.txt to clipboard via pbcopy"
-    run cat "${BATS_FILE_TMPDIR}/git-deferred/pbcopy.log.2"
+    assert_codemode_result_is git-codemode copy-file \
+        "{\"content\":[{\"type\":\"text\",\"text\":\"Copied 20 bytes from ${BATS_FILE_TMPDIR}/git-codemode/payload.txt to clipboard via pbcopy\"}],\"isError\":false}"
+    run cat "${BATS_FILE_TMPDIR}/git-codemode/pbcopy.log.2"
     assert_output "hello pi from a file"
 }
 
 @test "git layout: bash printf | pbcopy is blocked before the pbcopy stub runs" {
     # Fails when the hook allows the command: the stub records a third invocation.
-    assert_tool_error_contains git-deferred bash-pbcopy \
+    assert_tool_error_contains git-codemode bash-pbcopy \
         "Use the mcp__clipboard_copy__clipboard_copy MCP tool instead."
-    assert_pbcopy_invocations git-deferred 2
+    assert_pbcopy_invocations git-codemode 2
 }
 
 @test "git layout: the first request carries the clipboard_copy section and the pi addendum" {
     # Fails when session-start.sh fails or the section name changes.
-    assert_first_request_carries_section git-deferred
+    assert_first_request_carries_section git-codemode
+}
+
+@test "git layout: the first request declares codemode and neither clipboard-copy tool" {
+    # Fails when the server is registered with deferred or direct exposure: pi then declares
+    # tool_search or the clipboard tools instead of codemode.
+    assert_first_request_declares_codemode_only git-codemode
+}
+
+@test "git layout: no request adds or removes a clipboard-copy tool or tool_search mid-session" {
+    # Fails when the server is registered with deferred exposure: loading a tool through tool_search
+    # appends a system message whose toolsAdded names it, which invalidates the prompt cache (#23).
+    assert_no_request_changes_clipboard_declarations git-codemode 4
 }
 
 @test "git layout: pi exits 0" {
     # Fails when the extension or the MCP server crashes the run.
-    assert_pi_exits_cleanly git-deferred
+    assert_pi_exits_cleanly git-codemode
 }
 
-@test "npm layout: tool_search for clipboard_copy loads only mcp__clipboard_copy__clipboard_copy" {
-    assert_tool_search_loads_one_tool npm-deferred search-copy mcp__clipboard_copy__clipboard_copy
-}
-
-@test "npm layout: clipboard_copy sends hello pi to the pbcopy backend" {
-    assert_tool_result_is npm-deferred copy-text "Copied 8 bytes to clipboard via pbcopy"
-    run cat "${BATS_FILE_TMPDIR}/npm-deferred/pbcopy.log.1"
+@test "npm layout: a codemode script's clipboard_copy sends hello pi to the pbcopy backend" {
+    assert_codemode_result_is npm-codemode copy-text \
+        '{"content":[{"type":"text","text":"Copied 8 bytes to clipboard via pbcopy"}],"isError":false}'
+    run cat "${BATS_FILE_TMPDIR}/npm-codemode/pbcopy.log.1"
     assert_output "hello pi"
 }
 
-@test "npm layout: clipboard_copy_file sends the file's bytes to the pbcopy backend" {
-    assert_tool_result_is npm-deferred copy-file \
-        "Copied 20 bytes from ${BATS_FILE_TMPDIR}/npm-deferred/payload.txt to clipboard via pbcopy"
-    run cat "${BATS_FILE_TMPDIR}/npm-deferred/pbcopy.log.2"
+@test "npm layout: a codemode script's clipboard_copy_file sends the file's bytes to the pbcopy backend" {
+    assert_codemode_result_is npm-codemode copy-file \
+        "{\"content\":[{\"type\":\"text\",\"text\":\"Copied 20 bytes from ${BATS_FILE_TMPDIR}/npm-codemode/payload.txt to clipboard via pbcopy\"}],\"isError\":false}"
+    run cat "${BATS_FILE_TMPDIR}/npm-codemode/pbcopy.log.2"
     assert_output "hello pi from a file"
 }
 
 @test "npm layout: bash printf | pbcopy is blocked before the pbcopy stub runs" {
-    assert_tool_error_contains npm-deferred bash-pbcopy \
+    assert_tool_error_contains npm-codemode bash-pbcopy \
         "Use the mcp__clipboard_copy__clipboard_copy MCP tool instead."
-    assert_pbcopy_invocations npm-deferred 2
+    assert_pbcopy_invocations npm-codemode 2
 }
 
 @test "npm layout: the first request carries the clipboard_copy section and the pi addendum" {
-    assert_first_request_carries_section npm-deferred
+    assert_first_request_carries_section npm-codemode
+}
+
+@test "npm layout: the first request declares codemode and neither clipboard-copy tool" {
+    # Fails when the npm package registers the server with deferred or direct exposure.
+    assert_first_request_declares_codemode_only npm-codemode
+}
+
+@test "npm layout: no request adds or removes a clipboard-copy tool or tool_search mid-session" {
+    # Fails when the npm package registers the server with deferred exposure.
+    assert_no_request_changes_clipboard_declarations npm-codemode 4
 }
 
 @test "npm layout: pi exits 0" {
-    assert_pi_exits_cleanly npm-deferred
+    assert_pi_exits_cleanly npm-codemode
 }
 
 # ============================================================================
@@ -462,17 +488,18 @@ assert_pbcopy_invocations() {
 # ============================================================================
 
 @test "osc52: clipboard_copy reports that the fallback needs pi's interactive terminal" {
-    # Fails when a native backend is reachable, or the handoff error text changes.
-    assert_tool_error_is git-osc52 copy-text-osc52 \
-        "clipboard-copy: nothing was copied. The server fell back to OSC 52, which needs pi's interactive terminal, and pi runs in json mode."
+    # Fails when a native backend is reachable, or the handoff error text changes. The script
+    # receives the tool_result handler's error result as a value, so the codemode call succeeds.
+    assert_codemode_result_is git-osc52 copy-text-osc52 \
+        '{"content":[{"text":"clipboard-copy: nothing was copied. The server fell back to OSC 52, which needs pi'"'"'s interactive terminal, and pi runs in json mode.","type":"text"}],"isError":true}'
 }
 
 @test "osc52: the extension deletes the OSC 52 handoff file before session shutdown" {
     # Fails when the tool_result handler leaves the handoff file for session_shutdown to remove.
-    # The driver records the $TMPDIR entries once per model request; the third request follows the
-    # osc52 tool call, and its snapshot is taken before shutdown.
+    # The driver records the $TMPDIR entries once per model request; the second request follows the
+    # osc52 codemode call, and its snapshot is taken before shutdown.
     local entries
-    entries=$(sed -n '3p' "${BATS_FILE_TMPDIR}/git-osc52/trace.jsonl.tmpdir")
+    entries=$(sed -n '2p' "${BATS_FILE_TMPDIR}/git-osc52/trace.jsonl.tmpdir")
     run jq -r '[.[] | select(test("(^|/)osc52\\.[A-Za-z0-9]{8}$"))] | length' <<<"${entries}"
     assert_output "0"
     run jq -r '[.[] | select(test("(^|/)clipboard-copy-pi-"))] | length > 0' <<<"${entries}"
@@ -496,15 +523,16 @@ assert_pbcopy_invocations() {
 
 @test "tui: clipboard_copy reports the fallback copy to the model" {
     # Fails when the handler fails and leaves an error result instead of the server's summary.
-    assert_traced_tool_result_is git-tui copy-text-tui "Copied 8 bytes to clipboard via osc52"
+    assert_traced_codemode_result_is git-tui copy-text-tui \
+        '{"content":[{"text":"Copied 8 bytes to clipboard via osc52","type":"text"}],"isError":false}'
 }
 
 @test "tui: the tool result handler deletes the OSC 52 handoff file" {
     # Fails when the handler writes the sequence but leaves the file for session_shutdown to remove.
-    # The driver records the $TMPDIR entries once per model request; the third request follows the
-    # tui tool call, and its snapshot is taken before shutdown.
+    # The driver records the $TMPDIR entries once per model request; the second request follows the
+    # tui codemode call, and its snapshot is taken before shutdown.
     local entries
-    entries=$(sed -n '3p' "${BATS_FILE_TMPDIR}/git-tui/trace.jsonl.tmpdir")
+    entries=$(sed -n '2p' "${BATS_FILE_TMPDIR}/git-tui/trace.jsonl.tmpdir")
     run jq -r '[.[] | select(test("(^|/)osc52\\.[A-Za-z0-9]{8}$"))] | length' <<<"${entries}"
     assert_output "0"
 }

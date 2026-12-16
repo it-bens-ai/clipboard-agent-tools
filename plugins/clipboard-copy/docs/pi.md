@@ -8,13 +8,13 @@ The oldest supported Pi release is 1.5.1; the platform and Node.js requirements 
 
 ## Tools
 
-When the session starts, the extension registers `mcp-server-clipboard/server.sh` as the MCP server `clipboard-copy` with `exposure: "deferred"`. Pi declares deferred tools to the model only after `tool_search` loads them, under the names `mcp__clipboard_copy__clipboard_copy` and `mcp__clipboard_copy__clipboard_copy_file`. Deferred exposure keeps Pi's declared tool set lean. The server runs with `CLIPBOARD_COPY_HOST=pi` and `CLIPBOARD_COPY_OSC52_DIR` set.
+When the session starts, the extension registers `mcp-server-clipboard/server.sh` as the MCP server `clipboard-copy` with `exposure: "codemode"`. Pi does not declare codemode tools to the model unless `tool_search` loads them; `hooks/prompts/host-pi.md` tells the model not to load them that way, because a load adds their declarations mid-session. The model calls them from scripts of Pi's `codemode` tool, under the names `mcp__clipboard_copy__clipboard_copy` and `mcp__clipboard_copy__clipboard_copy_file`. With `"autoEnableCodemode": false` beside `mcpServers` in Pi's MCP configuration, Pi does not activate `codemode` automatically; unless `codemode` or `tool_search` is active through another setting or server, the model cannot reach the tools and Pi warns once. The server runs with `CLIPBOARD_COPY_HOST=pi` and `CLIPBOARD_COPY_OSC52_DIR` set.
 
 The tools take the same arguments and return the same results as on the other hosts; see [Tools](tools.md).
 
 ## Directive
 
-At session start the extension runs `hooks/scripts/session-start.sh` with `CLIPBOARD_COPY_HOST=pi`. The script appends `hooks/prompts/host-pi.md` to the shared directive; the addendum gives the Pi tool names and tells the model how to load them with `tool_search`. The extension adds the result to the system prompt as the section `clipboard_copy`. [Hooks](hooks.md#sessionstart-directive) describes the shared directive.
+At session start the extension runs `hooks/scripts/session-start.sh` with `CLIPBOARD_COPY_HOST=pi`. The script appends `hooks/prompts/host-pi.md` to the shared directive; the addendum gives the Pi tool names and tells the model how to call them from a `codemode` script. The extension adds the result to the system prompt as the section `clipboard_copy`. [Hooks](hooks.md#sessionstart-directive) describes the shared directive.
 
 When the script fails, times out after 5 seconds, or prints no `additionalContext`, the session gets no section. Pi then shows a warning, or writes it to stderr when Pi runs without a UI.
 

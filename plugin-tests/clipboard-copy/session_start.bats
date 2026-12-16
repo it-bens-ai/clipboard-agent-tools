@@ -145,7 +145,8 @@ extract_context() {
 }
 
 # bats test_tags=host,pi,content
-@test "the pi addendum names both tools as pi exposes them and how to load them" {
+@test "the pi addendum names both tools as pi exposes them and how a codemode script calls them" {
+    # Fails when host-pi.md drops a codemode call form or the instruction not to load the tools with tool_search.
     run_session_start_on_host pi "$SESSION_SCRIPT"
 
     assert_success
@@ -153,7 +154,9 @@ extract_context() {
     context=$(extract_context)
     [[ "$context" == *"\`mcp__clipboard_copy__clipboard_copy\`"* ]] || fail "clipboard_copy is not named as pi exposes it"
     [[ "$context" == *"\`mcp__clipboard_copy__clipboard_copy_file\`"* ]] || fail "clipboard_copy_file is not named as pi exposes it"
-    [[ "$context" == *"\`tool_search\`"*"\`limit: 1\`"* ]] || fail "the tool_search instruction is missing"
+    [[ "$context" == *"tools.mcp__clipboard_copy__clipboard_copy({"* ]] || fail "the codemode call form of clipboard_copy is missing"
+    [[ "$context" == *"tools.mcp__clipboard_copy__clipboard_copy_file({"* ]] || fail "the codemode call form of clipboard_copy_file is missing"
+    [[ "$context" == *"Never load them with \`tool_search\`"* ]] || fail "the instruction not to load the tools with tool_search is missing"
 }
 
 # bats test_tags=host,error
