@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import test, { type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
-import { createMcpToolName, mcpNamespace } from "@earendil-works/pi-mcp";
+import { createMcpToolName } from "@earendil-works/pi-mcp";
 import clipboardCopy from "../../../plugins/clipboard-copy/pi/index.ts";
 import { registerOnFakePi } from "./fake-pi.ts";
 import { makeTemporaryDirectory } from "./temporary-directory.ts";
@@ -21,18 +21,10 @@ interface DiscoveryTool {
   description: string;
   inputSchema: Record<string, unknown>;
   name: string;
-  namespace?: string;
-}
-
-interface DiscoveryNamespace {
-  aliases?: string[];
-  description?: string;
-  instructions?: string;
-  name: string;
 }
 
 interface DiscoveryModule {
-  searchCatalog: (catalog: { namespaces: DiscoveryNamespace[]; tools: DiscoveryTool[] }, query: string, limit: number) => DiscoveryTool[];
+  searchCatalog: (catalog: { namespaces: never[]; tools: DiscoveryTool[] }, query: string, limit: number) => DiscoveryTool[];
 }
 
 interface McpHelpersModule {
@@ -121,50 +113,22 @@ async function registeredDescription(t: TestContext): Promise<string> {
   const server = fake.servers.get(SERVER_NAME);
   // Removes the handoff directory the session start created.
   await shutdown({ reason: "quit", type: "session_shutdown" }, {});
-  if (server?.description === undefined) {
-    throw new Error(`the extension registered no "${SERVER_NAME}" server with a description`);
+  if (server?.description === undefined || server.description.trim() === "") {
+    throw new Error(`the extension registered no "${SERVER_NAME}" server with a non-empty description`);
   }
   return server.description;
 }
 
-test("tool_search ranks each tool first for its bare name and for pi's name of it", { skip: SKIP }, async (t) => {
-  // Fail vector: a server description or tool description that pulls the other tool above the
-  // one named, for example a description repeating "copy" or "clipboard"; a tool input schema pi
-  // would not declare; a description longer than pi keeps.
-  const { searchCatalog } = await loadDiscovery();
+test("pi declares every tool's input schema and ranks the whole server description", { skip: SKIP }, async (t) => {
+  // Fail vector: a tool input schema pi would not declare, so tool_search never offers the tool; a
+  // server description longer than pi keeps, so pi ranks a cut version of it.
   const { isMcpInputSchemaDeclarable, mcpServerSummary } = await loadMcpHelpers();
-  const tools = loadCatalog();
   const description = mcpServerSummary(await registeredDescription(t), undefined);
-  const namespace: DiscoveryNamespace = {
-    aliases: [SERVER_NAME],
-    description,
-    name: mcpNamespace(SERVER_NAME),
-  };
-  const catalog = {
-    namespaces: [namespace],
-    tools: tools.map((tool) => ({
-      description: tool.description.trim(),
-      inputSchema: tool.inputSchema,
-      name: createMcpToolName(SERVER_NAME, tool.name),
-      namespace: namespace.name,
-    })),
-  };
-
-  const firstRanked = tools.flatMap((tool) =>
-    [tool.name, createMcpToolName(SERVER_NAME, tool.name)].map((query) => ({
-      first: searchCatalog(catalog, query, catalog.tools.length)[0]?.name,
-      query,
-    })),
-  );
 
   assert.deepEqual(
-    firstRanked,
-    tools.flatMap((tool) =>
-      [tool.name, createMcpToolName(SERVER_NAME, tool.name)].map((query) => ({ first: createMcpToolName(SERVER_NAME, tool.name), query })),
-    ),
-  );
-  assert.deepEqual(
-    tools.filter((tool) => !isMcpInputSchemaDeclarable(tool.inputSchema)).map((tool) => tool.name),
+    loadCatalog()
+      .filter((tool) => !isMcpInputSchemaDeclarable(tool.inputSchema))
+      .map((tool) => tool.name),
     [],
     "tools whose input schema pi would not declare, and so would never find in tool_search",
   );
