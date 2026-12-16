@@ -94,7 +94,7 @@ Reads the hook input JSON from stdin, puts `.tool_input.command` in the `COMMAND
 Exits 1 with the [Unsupported host](hooks.md#unsupported-host) message for any `CLIPBOARD_COPY_HOST` other than `pi` or unset. Both entry scripts call it.
 
 #### `block_clipboard(tool, hint)` (in `lib/common.sh`)
-Writes a host-neutral block message (the command, the MCP tool, the hint, and why the MCP path is preferred) to stderr and exits 2. With `CLIPBOARD_COPY_HOST=pi` the first line tells the model to call `tools.mcp__clipboard_copy__<tool>(...)` from a `codemode` script, and the hint names each tool in that call form. An already-qualified name is never prefixed twice, and a hint name already written as `tools.mcp__clipboard_copy__…(...)` is left as is.
+Writes a host-neutral block message (the MCP tool, the command, and the hint) to stderr and exits 2. With `CLIPBOARD_COPY_HOST=pi` the first line tells the model to call `tools.mcp__clipboard_copy__<tool>(...)` from a `codemode` script, and the hint names each tool in that call form. An already-qualified name is never prefixed twice, and a hint name already written as `tools.mcp__clipboard_copy__…(...)` is left as is.
 
 #### `check-clipboard.sh` (entry point)
 Calls `parse_hook_input`, then `validate_clipboard_host`, then matches `$COMMAND` with `grep -E` patterns anchored at segment starts (`^|;|&&|\|`). For `xclip` and `xsel`, `check_paste_segments(tool, paste_pattern, hint)` returns at once when the tool name is absent from the command. Otherwise it extracts every call of the tool with one `grep -oE`, from a segment start up to the next `|`, `;` or `&`, and blocks the first call that does not match the paste pattern. A grep failure or an invalid paste pattern blocks, so a failed scan never reads as a paste. [Bash enforcement](hooks.md#bash-enforcement) lists what the patterns block.
@@ -107,7 +107,7 @@ Registers the event handlers; loading the extension alone creates nothing. [Pi](
 - `session_start` creates the handoff directory with `mkdtemp` and registers the server as [Tools](pi.md#tools) describes, with `$` in the directory path escaped as `$$`, since Pi expands `$NAME` in env values. It then runs `session-start.sh` and keeps its `additionalContext`.
 - `before_agent_start` sets the system prompt section `clipboard_copy` to the directive.
 - `tool_call` runs `check-clipboard.sh` through `runGate` for the `bash` tool only.
-- `tool_result` passes a successful `clipboard_copy` or `clipboard_copy_file` result whose last line is `OSC 52 handoff: osc52.XXXXXXXX` to `handBack` and returns its result. Before the session starts there is no handoff directory, so a handoff line then becomes an error result naming that.
+- `tool_result` passes a successful `clipboard_copy` or `clipboard_copy_file` result whose last line is `OSC 52 handoff: osc52.XXXXXXXX` to `handBack` and returns its result. Before the session starts there is no handoff directory, so a handoff line then becomes an error result saying the session has not started.
 - `session_shutdown` removes the handoff directory when the session created one.
 
 #### `handBack(dir, name, summary, ctx)` (in `pi/index.ts`)

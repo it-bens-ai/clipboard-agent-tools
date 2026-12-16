@@ -446,10 +446,6 @@ test("a bash command piping into pbcopy is blocked with a reason naming pi's cli
       "Bad command detected: echo x | pbcopy",
       "",
       `Use tools.${copyTool}(...) with the text directly, or tools.${copyFileTool}(...) with an absolute path when the content is already on disk.`,
-      "",
-      "The clipboard-copy MCP tool:",
-      "  - Auto-detects the right backend per OS (pbcopy / wl-copy / xclip / xsel / clip.exe / clip)",
-      "  - Falls back to OSC 52 over SSH and in headless environments",
     ].join("\n"),
   });
 });
@@ -719,7 +715,7 @@ test("a handoff naming a missing file is an error that says why", async (t) => {
   assert.deepEqual(written, []);
 });
 
-test("a handoff result before the session starts is an error saying there is no handoff directory", (t) => {
+test("a handoff result before the session starts is an error saying the session has not started", (t) => {
   const toolName = createMcpToolName(SERVER_NAME, "clipboard_copy");
   const { ctx } = makeContext(makeTemporaryDirectory(t), "tui", true);
 
@@ -734,7 +730,7 @@ test("a handoff result before the session starts is an error saying there is no 
   assert.deepEqual(
     result,
     errorResult(
-      `clipboard-copy: nothing was copied. The OSC 52 handoff file ${HANDOFF_NAME} could not be delivered: the session has not started, so there is no handoff directory`,
+      `clipboard-copy: nothing was copied. The OSC 52 handoff file ${HANDOFF_NAME} could not be delivered: the session has not started`,
     ),
   );
   assert.deepEqual(written, []);
