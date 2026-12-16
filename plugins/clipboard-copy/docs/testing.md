@@ -25,10 +25,9 @@ Each suite carries the file tag `clipboard-copy` plus one area tag: `hook`, `det
 - `plugin_launch.bats` — the Codex MCP launcher and its `initialize`, and the plugin-root resolution of the hook launchers in `hooks/hooks.json`.
 - `session_start.bats` — the JSON shape, the directive content, the failure paths, and the output per `CLIPBOARD_COPY_HOST`.
 - `osc52_handoff.bats` — the handoff through `server.sh` with a `uname` shim forcing `osc52`: file contents and mode, the size cap, every directory refusal, the host check, and cleanup after failures.
-- `pi_e2e.bats` — the real Pi binary (`node_modules/.bin/pi`) offline with a scripted model (`fixtures/pi/driver.ts`) and a stubbed `pbcopy`. Scenarios: `deferred` (Git-clone and `npm pack` layouts), `osc52`, and `tui` under a pseudo-terminal.
+- `pi_e2e.bats` — the real Pi binary (`node_modules/.bin/pi`) offline with a scripted model (`fixtures/pi/driver.ts`) and a stubbed `pbcopy`. Scenarios: `codemode` (Git-clone and `npm pack` layouts; copies through `codemode` scripts, including a text literal escaped as `hooks/prompts/host-pi.md` says and a call Pi rejects, the Pi block message, the first request's declared tools, and no system message after a request's leading one that adds or removes a tool), `osc52`, and `tui` under a pseudo-terminal.
 - `pi/gate.test.ts` — `runScript` and `runGate`: input, environment, exit statuses, a missing script, blank stderr, the timeout, and kill failures.
 - `pi/index.test.ts` — the extension against a fake Pi (`pi/fake-pi.ts`) and Pi's own validators (`pi/pi-internals.ts`) and tool naming (`@earendil-works/pi-mcp`): registration, directive, Bash check failures, and every `handBack` outcome.
-- `pi/tool-search-ranking.test.ts` — the server description shares no search term with a tool name in Pi's `searchCatalog` (the ranking behind `tool_search`), Pi declares every tool's input schema, and the server description fits within the length Pi ranks. Skipped on Pi 1.x before 1.9.0, which has no `searchCatalog` or `isMcpInputSchemaDeclarable`.
 - `pi/temporary-directory.ts` — `makeTemporaryDirectory(t)`, a per-test temp directory the Node test files import.
 
 `pi_e2e.bats` skips without `npm ci`. It needs GNU `timeout` or `gtimeout`, and a `script` that takes a command (BSD) or `-c` (util-linux).

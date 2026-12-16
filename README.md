@@ -61,7 +61,7 @@ To install from the Git repository instead:
 pi install git:github.com/it-bens-ai/clipboard-agent-tools
 ```
 
-Run `pi list` to check that the package is configured. On Pi the tools are deferred; see the plugin's [Pi](./plugins/clipboard-copy/docs/pi.md) guide.
+Run `pi list` to check that the package is configured. On Pi the model calls the tools from `codemode` scripts; see the plugin's [Pi](./plugins/clipboard-copy/docs/pi.md) guide.
 
 ## Documentation
 

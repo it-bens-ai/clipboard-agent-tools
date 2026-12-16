@@ -201,8 +201,8 @@ export default function clipboardCopy(pi: ExtensionAPI): void {
       command: path.join(PLUGIN_ROOT, "mcp-server-clipboard", "server.sh"),
       description: "Writes to the user's system pasteboard, locally or through the terminal over SSH.",
       env: { CLIPBOARD_COPY_HOST: "pi", CLIPBOARD_COPY_OSC52_DIR: escapeEnvironmentValue(handoffDirectory) },
-      // Keeps pi's declared tool set lean; the model loads the tools through tool_search.
-      exposure: "deferred",
+      // Pi declares codemode tools only when tool_search loads them, which host-pi.md tells the model not to do.
+      exposure: "codemode",
     });
 
     const result = await runScript(path.join(SCRIPTS_DIR, "session-start.sh"), { cwd: ctx.cwd }, SCRIPT_TIMEOUT_MS);

@@ -10,7 +10,7 @@ Install the plugin with the commands for your host in the repository README's [I
 
 > Copy the latest changelog entry to my clipboard.
 
-The agent calls `clipboard_copy` with the text, and the server copies it with the backend for your machine. Pi names the tools differently and loads them on demand; see [Pi](docs/pi.md).
+The agent calls `clipboard_copy` with the text, and the server copies it with the backend for your machine. Pi names the tools differently and the model calls them from `codemode` scripts; see [Pi](docs/pi.md).
 
 ## Tools
 

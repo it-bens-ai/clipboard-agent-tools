@@ -288,7 +288,9 @@ test("loading the extension creates no handoff directory and registers no server
   assert.equal(fake.servers.size, 0);
 });
 
-test("on session start the server is registered with the bundled server script, the pi host, deferred exposure, and its description", async (t) => {
+test("on session start the server is registered with the bundled server script, the pi host, codemode exposure, and its description", async (t) => {
+  // Fail vector: deferred exposure makes pi declare the tools mid-session once tool_search loads them,
+  // which invalidates the prompt cache on providers that cannot add tools in place (#23).
   const fake = await registerStarted(t);
 
   const server = registeredServer(fake);
@@ -297,7 +299,7 @@ test("on session start the server is registered with the bundled server script, 
     command: path.join(PLUGIN_DIR, "mcp-server-clipboard", "server.sh"),
     description: DESCRIPTION,
     env: { CLIPBOARD_COPY_HOST: "pi", CLIPBOARD_COPY_OSC52_DIR: await handoffDirectory(fake) },
-    exposure: "deferred",
+    exposure: "codemode",
   });
 });
 
@@ -429,7 +431,7 @@ test("a session-start failure goes to stderr when pi has no UI", async (t) => {
 
 // --- bash gate
 
-test("a bash command piping into pbcopy is blocked with a reason naming pi's clipboard tools", async (t) => {
+test("a bash command piping into pbcopy is blocked with a reason naming pi's clipboard tools as codemode calls", async (t) => {
   const { ctx } = makeContext(makeTemporaryDirectory(t), "tui", true);
   const copyTool = createMcpToolName(SERVER_NAME, "clipboard_copy");
   const copyFileTool = createMcpToolName(SERVER_NAME, "clipboard_copy_file");
@@ -439,11 +441,11 @@ test("a bash command piping into pbcopy is blocked with a reason naming pi's cli
   assert.deepEqual(result, {
     block: true,
     reason: [
-      `Use the ${copyTool} MCP tool instead.`,
+      `Call tools.${copyTool}(...) from a codemode script instead.`,
       "",
       "Bad command detected: echo x | pbcopy",
       "",
-      `Use ${copyTool} with the text directly, or ${copyFileTool} with an absolute path when the content is already on disk.`,
+      `Use tools.${copyTool}(...) with the text directly, or tools.${copyFileTool}(...) with an absolute path when the content is already on disk.`,
       "",
       "The clipboard-copy MCP tool:",
       "  - Auto-detects the right backend per OS (pbcopy / wl-copy / xclip / xsel / clip.exe / clip)",
