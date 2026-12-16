@@ -255,7 +255,7 @@ export default function clipboardCopy(pi: ExtensionAPI): void {
     // becomes an error result here instead.
     try {
       if (handoffDirectory === undefined) {
-        throw new Error("the session has not started, so there is no handoff directory");
+        throw new Error("the session has not started");
       }
       return handBack(handoffDirectory, name, summary, ctx);
     } catch (error) {

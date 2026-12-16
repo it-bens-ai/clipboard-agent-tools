@@ -182,11 +182,7 @@ run_hook_on_host() {
 
 Bad command detected: echo hi | pbcopy
 
-Use clipboard_copy with the text directly, or clipboard_copy_file with an absolute path when the content is already on disk.
-
-The clipboard-copy MCP tool:
-  - Auto-detects the right backend per OS (pbcopy / wl-copy / xclip / xsel / clip.exe / clip)
-  - Falls back to OSC 52 over SSH and in headless environments"
+Use clipboard_copy with the text directly, or clipboard_copy_file with an absolute path when the content is already on disk."
 }
 
 # bats test_tags=block,host
@@ -198,11 +194,7 @@ The clipboard-copy MCP tool:
 
 Bad command detected: echo hi | pbcopy
 
-Use tools.mcp__clipboard_copy__clipboard_copy(...) with the text directly, or tools.mcp__clipboard_copy__clipboard_copy_file(...) with an absolute path when the content is already on disk.
-
-The clipboard-copy MCP tool:
-  - Auto-detects the right backend per OS (pbcopy / wl-copy / xclip / xsel / clip.exe / clip)
-  - Falls back to OSC 52 over SSH and in headless environments"
+Use tools.mcp__clipboard_copy__clipboard_copy(...) with the text directly, or tools.mcp__clipboard_copy__clipboard_copy_file(...) with an absolute path when the content is already on disk."
 }
 
 # bats test_tags=block,host

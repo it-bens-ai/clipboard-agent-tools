@@ -57,10 +57,6 @@ block_clipboard() {
         echo "Bad command detected: ${COMMAND}"
         echo ""
         echo "${hint}"
-        echo ""
-        echo "The clipboard-copy MCP tool:"
-        echo "  - Auto-detects the right backend per OS (pbcopy / wl-copy / xclip / xsel / clip.exe / clip)"
-        echo "  - Falls back to OSC 52 over SSH and in headless environments"
     } >&2
     exit 2
 }
