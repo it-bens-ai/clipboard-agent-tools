@@ -30,7 +30,7 @@ jobs:
           fi
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           registry-url: https://registry.npmjs.org
@@ -46,7 +46,7 @@ jobs:
         run: ./.github/scripts/check-versions.sh "${GITHUB_REF_NAME}"
 
       - name: Setup BATS
-        uses: bats-core/bats-action@77d6fb60505b4d0d1d73e48bd035b55074bbfb43 # 4.0.0
+        uses: bats-core/bats-action@3566550e0f594451ac0f58fcbfdeca93aa29a45e # 4.1.0
         with:
           bats-version: 1.14.0
           support-install: true
@@ -71,7 +71,7 @@ jobs:
 
       - name: Install ShellCheck
         run: |
-          SHELLCHECK_VERSION="v0.11.0"
+          SHELLCHECK_VERSION="v0.12.0"
           ARCH=$(uname -m)
           wget -q "https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/shellcheck-${SHELLCHECK_VERSION}.linux.${ARCH}.tar.xz"
           tar -xJf "shellcheck-${SHELLCHECK_VERSION}.linux.${ARCH}.tar.xz"
