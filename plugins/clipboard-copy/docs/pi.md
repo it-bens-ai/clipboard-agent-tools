@@ -4,7 +4,7 @@ The repository root is a Pi package whose extension is `pi/index.ts`. The extens
 
 ## Supported versions
 
-Pi support covers Pi 1.5.1 or newer; the platform and Node.js requirements are in the repository README's [Requirements](../../../README.md#requirements). CI tests the package against Pi 1.5.1, the oldest supported release, and against the release pinned in `devDependencies`. Pi has shipped breaking changes in 1.x minor and patch releases, so a release newer than the pinned one is untested. The package declares `@earendil-works/pi-coding-agent` as a peer dependency with the range `*`, as Pi's package documentation asks, because Pi loads the extension against its own copy and does not check the range.
+The oldest supported Pi release is 1.5.1; the platform and Node.js requirements are in the repository README's [Requirements](../../../README.md#requirements). CI tests the package against Pi 1.5.1, the oldest supported release, and against the release pinned in `devDependencies`. Pi has shipped breaking changes in 1.x minor and patch releases, so a release newer than the pinned one is untested. The package declares `@earendil-works/pi-coding-agent` as a peer dependency with the range `*`, as Pi's package documentation asks, because Pi loads the extension against its own copy and does not check the range.
 
 ## Tools
 

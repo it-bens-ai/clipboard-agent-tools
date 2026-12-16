@@ -27,7 +27,7 @@ Each suite carries the file tag `clipboard-copy` plus one area tag: `hook`, `det
 - `osc52_handoff.bats` — the handoff through `server.sh` with a `uname` shim forcing `osc52`: file contents and mode, the size cap, every directory refusal, the host check, and cleanup after failures.
 - `pi_e2e.bats` — the real Pi binary (`node_modules/.bin/pi`) offline with a scripted model (`fixtures/pi/driver.ts`) and a stubbed `pbcopy`. Scenarios: `deferred` (Git-clone and `npm pack` layouts), `osc52`, and `tui` under a pseudo-terminal.
 - `pi/gate.test.ts` — `runScript` and `runGate`: input, environment, exit statuses, a missing script, blank stderr, the timeout, and kill failures.
-- `pi/index.test.ts` — the extension against a fake Pi (`pi/fake-pi.ts`) and Pi's own validators (`pi/pi-internals.ts`): registration, directive, Bash check failures, and every `handBack` outcome.
+- `pi/index.test.ts` — the extension against a fake Pi (`pi/fake-pi.ts`) and Pi's own validators (`pi/pi-internals.ts`) and tool naming (`@earendil-works/pi-mcp`): registration, directive, Bash check failures, and every `handBack` outcome.
 - `pi/tool-search-ranking.test.ts` — Pi's `tool_search` ranks each tool first for its bare and Pi name.
 - `pi/temporary-directory.ts` — `makeTemporaryDirectory(t)`, a per-test temp directory the Node test files import.
 
