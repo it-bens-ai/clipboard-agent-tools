@@ -31,28 +31,28 @@ validate_clipboard_host() {
 }
 
 # Block the command with a formatted hint and exit 2 (deny).
-# With CLIPBOARD_COPY_HOST=pi, the tool names in the message are spelled the
-# way pi exposes them.
+# With CLIPBOARD_COPY_HOST=pi, the message names the tools in the form a pi
+# codemode script calls them.
 # Args:
 #   $1 = MCP tool to suggest (e.g. "clipboard_copy")
 #   $2 = hint shown to the model
 block_clipboard() {
     local tool="$1"
     local hint="$2"
+    local instead="Use the ${tool} MCP tool instead."
 
     if [[ "${CLIPBOARD_COPY_HOST:-}" == "pi" ]]; then
         # pi names MCP tools mcp__<server>__<tool>, with the server's hyphen as
-        # an underscore. Qualify bare names only: an already-qualified name
-        # keeps its prefix, and the [^_] guard does the same in the hint.
-        case "$tool" in
-            mcp__clipboard_copy__*) ;;
-            *) tool="mcp__clipboard_copy__${tool}" ;;
-        esac
-        hint=$(printf '%s' "$hint" | sed -E 's/(^|[^_])clipboard_copy/\1mcp__clipboard_copy__clipboard_copy/g')
+        # an underscore, and host-pi.md tells the model to call them as
+        # tools.<name>(...) from a codemode script. A qualified name is never
+        # prefixed twice, and the guard leaves a tools.mcp__ call in the hint as is.
+        tool="tools.mcp__clipboard_copy__${tool#mcp__clipboard_copy__}(...)"
+        instead="Call ${tool} from a codemode script instead."
+        hint=$(printf '%s' "$hint" | sed -E 's/(^|[^_.[:alnum:]])(mcp__clipboard_copy__)?(clipboard_copy(_file)?)/\1tools.mcp__clipboard_copy__\3(...)/g')
     fi
 
     {
-        echo "Use the ${tool} MCP tool instead."
+        echo "${instead}"
         echo ""
         echo "Bad command detected: ${COMMAND}"
         echo ""

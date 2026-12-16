@@ -337,26 +337,30 @@ assert_traced_codemode_result_is() {
 }
 
 # Fails unless the first request's leading system message declares codemode and
-# neither clipboard-copy tool.
+# neither tool_search nor a clipboard-copy tool.
 # Args: $1=run
 assert_first_request_declares_codemode_only() {
     local first_system
     first_system=$(jq -nc 'first(inputs) | .[0]' "${BATS_FILE_TMPDIR}/$1/trace.jsonl")
     run jq -r '.role' <<<"${first_system}"
     assert_output "system"
-    run jq -c '[.toolsAdded[].name | select(. == "codemode" or startswith("mcp__clipboard_copy__"))]' <<<"${first_system}"
+    run jq -c '[(.toolsAdded // [])[].name
+        | select(. == "codemode" or . == "tool_search" or startswith("mcp__clipboard_copy__"))]' <<<"${first_system}"
     assert_output '["codemode"]'
 }
 
 # Fails unless the run made the expected number of model requests and no system
-# message in any of them adds or removes a clipboard-copy tool or tool_search.
+# message after the leading one in any request adds or removes a tool. The
+# leading system message declares the session's tools; a later one with
+# toolsAdded or toolsRemoved changes them mid-session.
 # Args: $1=run, $2=expected request count
-assert_no_request_changes_clipboard_declarations() {
+assert_no_later_system_message_changes_tools() {
     local trace="${BATS_FILE_TMPDIR}/$1/trace.jsonl"
     run jq -s 'length' "${trace}"
     assert_output "$2"
-    run jq -nc '[inputs[] | select(.role == "system") | (.toolsAdded // [])[], (.toolsRemoved // [])[] | .name
-        | select(. == "mcp__clipboard_copy__clipboard_copy" or . == "mcp__clipboard_copy__clipboard_copy_file" or . == "tool_search")]' "${trace}"
+    run jq -nc '[inputs | .[1:][] | select(.role == "system")
+        | {toolsAdded: [(.toolsAdded // [])[].name], toolsRemoved: [(.toolsRemoved // [])[].name]}
+        | select(.toolsAdded != [] or .toolsRemoved != [])]' "${trace}"
     assert_output '[]'
 }
 
@@ -390,6 +394,30 @@ assert_pbcopy_invocations() {
     assert_output "$2"
 }
 
+# Fails unless one pbcopy invocation received exactly the bytes of the driver's
+# copy-escaped text. od prints each byte, so a CR or a trailing LF shows in a diff.
+# Args: $1=run, $2=invocation number
+assert_pbcopy_received_escaped_text() {
+    run od -An -c "${BATS_FILE_TMPDIR}/$1/pbcopy.log.$2"
+    # shellcheck disable=SC2016 # ${x} is part of the copied text
+    assert_output "$(printf 'q"b\\s\ncr\r`t` ${x}\n' | od -An -c)"
+}
+
+# Fails unless the codemode script caught a rejected tool call, which the driver's
+# copy-without-text script returns as {"threw": <message>}.
+# Args: $1=run, $2=toolCallId
+assert_codemode_call_threw() {
+    local result returned
+    result=$(tool_result "$1" "$2")
+    run jq -r '.isError' <<<"${result}"
+    assert_output "false"
+    returned=$(jq -r '.text' <<<"${result}" | sed '1,3d')
+    run jq -r 'keys | join(",")' <<<"${returned}"
+    assert_output "threw"
+    run jq -r '.threw' <<<"${returned}"
+    assert_output --partial 'mcp__clipboard_copy__clipboard_copy'
+}
+
 # ============================================================================
 # Scenario `codemode` — a stubbed pbcopy is the detected backend
 # ============================================================================
@@ -416,11 +444,27 @@ assert_pbcopy_invocations() {
     assert_output "hello pi from a file"
 }
 
+@test "git layout: a text literal escaped as host-pi.md says reaches the pbcopy backend byte for byte" {
+    # The text holds a double quote, a backslash, LF, CR, a backtick and ${x}. The driver writes the literal by
+    # host-pi.md's rule. Fails when such a literal stops copying those bytes: a template literal evaluates ${x} and fails the script,
+    # and an unescaped CR inside the double-quoted literal is a syntax error.
+    assert_codemode_result_is git-codemode copy-escaped \
+        '{"content":[{"type":"text","text":"Copied 18 bytes to clipboard via pbcopy"}],"isError":false}'
+    assert_pbcopy_received_escaped_text git-codemode 3
+}
+
+@test "git layout: a clipboard_copy call that pi rejects throws in the codemode script" {
+    # Fails when the call resolves instead of throwing, which host-pi.md tells the model to treat as
+    # a failed copy, or when the call reaches the pbcopy stub.
+    assert_codemode_call_threw git-codemode copy-without-text
+    assert_pbcopy_invocations git-codemode 3
+}
+
 @test "git layout: bash printf | pbcopy is blocked before the pbcopy stub runs" {
-    # Fails when the hook allows the command: the stub records a third invocation.
+    # Fails when the hook allows the command: the stub records a fourth invocation.
     assert_tool_error_contains git-codemode bash-pbcopy \
-        "Use the mcp__clipboard_copy__clipboard_copy MCP tool instead."
-    assert_pbcopy_invocations git-codemode 2
+        "Call tools.mcp__clipboard_copy__clipboard_copy(...) from a codemode script instead."
+    assert_pbcopy_invocations git-codemode 3
 }
 
 @test "git layout: the first request carries the clipboard_copy section and the pi addendum" {
@@ -428,16 +472,18 @@ assert_pbcopy_invocations() {
     assert_first_request_carries_section git-codemode
 }
 
-@test "git layout: the first request declares codemode and neither clipboard-copy tool" {
-    # Fails when the server is registered with deferred or direct exposure: pi then declares
-    # tool_search or the clipboard tools instead of codemode.
+@test "git layout: the first request declares codemode and neither tool_search nor a clipboard-copy tool" {
+    # Fails when the server is registered with deferred exposure, which declares tool_search instead
+    # of codemode, or with direct exposure, which declares the clipboard tools.
     assert_first_request_declares_codemode_only git-codemode
 }
 
-@test "git layout: no request adds or removes a clipboard-copy tool or tool_search mid-session" {
-    # Fails when the server is registered with deferred exposure: loading a tool through tool_search
-    # appends a system message whose toolsAdded names it, which invalidates the prompt cache (#23).
-    assert_no_request_changes_clipboard_declarations git-codemode 4
+@test "git layout: no system message after a request's leading one adds or removes a tool" {
+    # Fails when the tool set changes mid-session, as when a handler calls pi.setActiveTools() after
+    # the first request or a tool_search load declares a clipboard tool. Pi then appends a system
+    # message with toolsAdded or toolsRemoved, which invalidates the prompt cache on providers that
+    # cannot change tools in place (#23).
+    assert_no_later_system_message_changes_tools git-codemode 6
 }
 
 @test "git layout: pi exits 0" {
@@ -459,24 +505,35 @@ assert_pbcopy_invocations() {
     assert_output "hello pi from a file"
 }
 
+@test "npm layout: a text literal escaped as host-pi.md says reaches the pbcopy backend byte for byte" {
+    assert_codemode_result_is npm-codemode copy-escaped \
+        '{"content":[{"type":"text","text":"Copied 18 bytes to clipboard via pbcopy"}],"isError":false}'
+    assert_pbcopy_received_escaped_text npm-codemode 3
+}
+
+@test "npm layout: a clipboard_copy call that pi rejects throws in the codemode script" {
+    assert_codemode_call_threw npm-codemode copy-without-text
+    assert_pbcopy_invocations npm-codemode 3
+}
+
 @test "npm layout: bash printf | pbcopy is blocked before the pbcopy stub runs" {
     assert_tool_error_contains npm-codemode bash-pbcopy \
-        "Use the mcp__clipboard_copy__clipboard_copy MCP tool instead."
-    assert_pbcopy_invocations npm-codemode 2
+        "Call tools.mcp__clipboard_copy__clipboard_copy(...) from a codemode script instead."
+    assert_pbcopy_invocations npm-codemode 3
 }
 
 @test "npm layout: the first request carries the clipboard_copy section and the pi addendum" {
     assert_first_request_carries_section npm-codemode
 }
 
-@test "npm layout: the first request declares codemode and neither clipboard-copy tool" {
+@test "npm layout: the first request declares codemode and neither tool_search nor a clipboard-copy tool" {
     # Fails when the npm package registers the server with deferred or direct exposure.
     assert_first_request_declares_codemode_only npm-codemode
 }
 
-@test "npm layout: no request adds or removes a clipboard-copy tool or tool_search mid-session" {
-    # Fails when the npm package registers the server with deferred exposure.
-    assert_no_request_changes_clipboard_declarations npm-codemode 4
+@test "npm layout: no system message after a request's leading one adds or removes a tool" {
+    # Fails when the npm package's extension changes the tool set mid-session.
+    assert_no_later_system_message_changes_tools npm-codemode 6
 }
 
 @test "npm layout: pi exits 0" {

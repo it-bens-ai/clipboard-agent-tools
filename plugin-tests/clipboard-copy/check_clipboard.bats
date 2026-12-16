@@ -190,15 +190,15 @@ The clipboard-copy MCP tool:
 }
 
 # bats test_tags=block,host
-@test "on pi the block message names the tools as pi exposes them" {
+@test "on pi the block message names the tools as a codemode script calls them" {
     run_hook_on_host pi "echo hi | pbcopy"
 
     assert_failure 2
-    assert_output "Use the mcp__clipboard_copy__clipboard_copy MCP tool instead.
+    assert_output "Call tools.mcp__clipboard_copy__clipboard_copy(...) from a codemode script instead.
 
 Bad command detected: echo hi | pbcopy
 
-Use mcp__clipboard_copy__clipboard_copy with the text directly, or mcp__clipboard_copy__clipboard_copy_file with an absolute path when the content is already on disk.
+Use tools.mcp__clipboard_copy__clipboard_copy(...) with the text directly, or tools.mcp__clipboard_copy__clipboard_copy_file(...) with an absolute path when the content is already on disk.
 
 The clipboard-copy MCP tool:
   - Auto-detects the right backend per OS (pbcopy / wl-copy / xclip / xsel / clip.exe / clip)
@@ -238,12 +238,19 @@ The clipboard-copy MCP tool:
 }
 
 # bats test_tags=block,host
-@test "on pi a hint keeps a tool name that is already qualified" {
+@test "on pi a hint's qualified tool name gets the codemode call form without a second prefix" {
     run env CLIPBOARD_COPY_HOST=pi bash -c 'source "$1"; COMMAND="echo hi | pbcopy"; block_clipboard clipboard_copy "Use mcp__clipboard_copy__clipboard_copy_file when the content is on disk, or clipboard_copy for inline text."' _ "${SCRIPTS_DIR}/lib/common.sh"
 
     assert_failure 2
-    assert_output --partial "Use mcp__clipboard_copy__clipboard_copy_file when the content is on disk"
-    assert_output --partial "or mcp__clipboard_copy__clipboard_copy for inline text"
+    assert_line "Use tools.mcp__clipboard_copy__clipboard_copy_file(...) when the content is on disk, or tools.mcp__clipboard_copy__clipboard_copy(...) for inline text."
+}
+
+# bats test_tags=block,host,pi
+@test "on pi a hint keeps a tool already written as a codemode call" {
+    run env CLIPBOARD_COPY_HOST=pi bash -c 'source "$1"; COMMAND="echo hi | pbcopy"; block_clipboard clipboard_copy "Call tools.mcp__clipboard_copy__clipboard_copy_file(...) when the content is on disk."' _ "${SCRIPTS_DIR}/lib/common.sh"
+
+    assert_failure 2
+    assert_line "Call tools.mcp__clipboard_copy__clipboard_copy_file(...) when the content is on disk."
 }
 
 # bats test_tags=block,host,pi
@@ -251,7 +258,7 @@ The clipboard-copy MCP tool:
     run env CLIPBOARD_COPY_HOST=pi bash -c 'source "$1"; COMMAND="echo hi | pbcopy"; block_clipboard mcp__clipboard_copy__clipboard_copy_file "Use clipboard_copy_file with an absolute path."' _ "${SCRIPTS_DIR}/lib/common.sh"
 
     assert_failure 2
-    assert_output --partial "Use the mcp__clipboard_copy__clipboard_copy_file MCP tool instead."
+    assert_line "Call tools.mcp__clipboard_copy__clipboard_copy_file(...) from a codemode script instead."
 }
 
 # bats test_tags=block,host,pi
@@ -259,7 +266,7 @@ The clipboard-copy MCP tool:
     run env CLIPBOARD_COPY_HOST=pi bash -c 'source "$1"; COMMAND="echo hi | pbcopy"; block_clipboard clipboard_copy_file "Use clipboard_copy_file with an absolute path."' _ "${SCRIPTS_DIR}/lib/common.sh"
 
     assert_failure 2
-    assert_output --partial "Use the mcp__clipboard_copy__clipboard_copy_file MCP tool instead."
+    assert_line "Call tools.mcp__clipboard_copy__clipboard_copy_file(...) from a codemode script instead."
 }
 
 # =============================================================================

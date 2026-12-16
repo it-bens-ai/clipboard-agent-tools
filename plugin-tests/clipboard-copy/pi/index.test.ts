@@ -431,7 +431,7 @@ test("a session-start failure goes to stderr when pi has no UI", async (t) => {
 
 // --- bash gate
 
-test("a bash command piping into pbcopy is blocked with a reason naming pi's clipboard tools", async (t) => {
+test("a bash command piping into pbcopy is blocked with a reason naming pi's clipboard tools as codemode calls", async (t) => {
   const { ctx } = makeContext(makeTemporaryDirectory(t), "tui", true);
   const copyTool = createMcpToolName(SERVER_NAME, "clipboard_copy");
   const copyFileTool = createMcpToolName(SERVER_NAME, "clipboard_copy_file");
@@ -441,11 +441,11 @@ test("a bash command piping into pbcopy is blocked with a reason naming pi's cli
   assert.deepEqual(result, {
     block: true,
     reason: [
-      `Use the ${copyTool} MCP tool instead.`,
+      `Call tools.${copyTool}(...) from a codemode script instead.`,
       "",
       "Bad command detected: echo x | pbcopy",
       "",
-      `Use ${copyTool} with the text directly, or ${copyFileTool} with an absolute path when the content is already on disk.`,
+      `Use tools.${copyTool}(...) with the text directly, or tools.${copyFileTool}(...) with an absolute path when the content is already on disk.`,
       "",
       "The clipboard-copy MCP tool:",
       "  - Auto-detects the right backend per OS (pbcopy / wl-copy / xclip / xsel / clip.exe / clip)",

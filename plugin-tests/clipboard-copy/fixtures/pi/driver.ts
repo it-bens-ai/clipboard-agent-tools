@@ -53,13 +53,30 @@ const copyText = codemodeCall("mcp__clipboard_copy__clipboard_copy", { text: "he
 
 const copyFile = codemodeCall("mcp__clipboard_copy__clipboard_copy_file", { path: FILE_PATH }, "copy-file");
 
+// The text is q"b\s, LF, cr, CR, `t` ${x}, LF. Its literal is written by hand as host-pi.md tells the
+// model to: a double-quoted string with \ as \\, " as \", LF as \n and CR as \r, never JSON.stringify.
+const copyEscaped = fauxToolCall(
+  "codemode",
+  { code: 'return await tools.mcp__clipboard_copy__clipboard_copy({ text: "q\\"b\\\\s\\ncr\\r`t` ${x}\\n" });' },
+  { id: "copy-escaped" },
+);
+
+// Pi validates the arguments before the server runs, so a call without text rejects in the script.
+const copyWithoutText = fauxToolCall(
+  "codemode",
+  {
+    code: "try { return { resolved: await tools.mcp__clipboard_copy__clipboard_copy({}) }; } catch (error) { return { threw: error.message }; }",
+  },
+  { id: "copy-without-text" },
+);
+
 const bashPbcopy = fauxToolCall("bash", { command: "printf x | pbcopy" }, { id: "bash-pbcopy" });
 
 /**
 One assistant turn per model request; the last turn ends the run with plain text.
 */
 const SCENARIOS: Record<string, (ToolCall | ToolCall[] | string)[]> = {
-  codemode: [copyText, copyFile, bashPbcopy, "done"],
+  codemode: [copyText, copyFile, copyEscaped, copyWithoutText, bashPbcopy, "done"],
   osc52: [codemodeCall("mcp__clipboard_copy__clipboard_copy", { text: "osc52 pi" }, "copy-text-osc52"), "done"],
   tui: [codemodeCall("mcp__clipboard_copy__clipboard_copy", { text: "osc52 pi" }, "copy-text-tui"), "done"],
 };

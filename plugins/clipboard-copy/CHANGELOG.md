@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The oldest supported Pi release is now 1.5.1, previously 1.0.0.
-- On Pi the extension registers the clipboard-copy server with codemode exposure, previously deferred exposure with the tools loaded through `tool_search`. The model calls `clipboard_copy` and `clipboard_copy_file` from `codemode` scripts instead of loading them with `tool_search`, which added their declarations mid-session and invalidated the prompt cache on providers that cannot add tools in place (#23).
+- On Pi the extension registers the clipboard-copy server with codemode exposure, previously deferred exposure with the tools loaded through `tool_search`. The model calls `clipboard_copy` and `clipboard_copy_file` from `codemode` scripts instead of loading them with `tool_search`, which added their declarations mid-session and invalidated the prompt cache on providers that cannot add tools in place (#23). The Pi block message names the call form `tools.mcp__clipboard_copy__…(...)` in a `codemode` script. A failed copy reaches the script as a returned value with `"isError":true`, or as a rejected call. With `"autoEnableCodemode": false` the tools are unreachable unless `codemode` or `tool_search` is active through another setting or server.
 
 ### Fixed
 
