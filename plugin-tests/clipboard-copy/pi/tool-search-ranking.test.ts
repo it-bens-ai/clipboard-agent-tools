@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import test, { type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
+import { createMcpToolName, mcpNamespace } from "@earendil-works/pi-mcp";
 import clipboardCopy from "../../../plugins/clipboard-copy/pi/index.ts";
 import { registerOnFakePi } from "./fake-pi.ts";
 import { loadPiInternal } from "./pi-internals.ts";
@@ -32,14 +33,6 @@ interface ToolSearchModule {
   Bm25Ranker: new (options?: Record<string, unknown>) => { rank(query: string, documents: SearchDocument[], limit: number): { name: string; score: number }[] };
   createToolSearchDocument: (tool: { description: string; name: string; parameters: unknown }, namespace?: SearchNamespace) => SearchDocument;
   tokenize: (text: string) => string[];
-}
-
-interface McpServersModule {
-  mcpNamespace: (server: string) => string;
-}
-
-interface McpToolsModule {
-  createMcpToolName: (server: string, tool: string, isTaken?: (name: string) => boolean) => string;
 }
 
 function loadCatalog(): ToolDefinition[] {
@@ -90,8 +83,6 @@ test("tool_search ranks each tool first for its bare name and for pi's name of i
     "Bm25Ranker",
     "createToolSearchDocument",
   ]);
-  const { mcpNamespace } = await loadPiInternal<McpServersModule>("core/mcp-servers.js", ["mcpNamespace"]);
-  const { createMcpToolName } = await loadPiInternal<McpToolsModule>("extensions/mcp/tools.js", ["createMcpToolName"]);
   const tools = loadCatalog();
   const namespace: SearchNamespace = { description: await registeredDescription(t), name: mcpNamespace(SERVER_NAME) };
   const documents = tools.map((tool) =>
@@ -121,7 +112,6 @@ test("the server description shares no search term with any tool name", async (t
   // Fail vector: a description word such as "clipboard", "copy", "file", or "mcp", which every tool
   // document then carries and which blurs the ranking between the tools.
   const { tokenize } = await loadPiInternal<ToolSearchModule>("extensions/tool-search/tool.js", ["tokenize"]);
-  const { createMcpToolName } = await loadPiInternal<McpToolsModule>("extensions/mcp/tools.js", ["createMcpToolName"]);
   const toolNameTerms = new Set(
     loadCatalog().flatMap((tool) => [...tokenize(tool.name), ...tokenize(createMcpToolName(SERVER_NAME, tool.name))]),
   );

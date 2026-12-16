@@ -41,7 +41,7 @@ jobs:
         include:
           # Oldest supported Pi release. Raise it by hand when support for older releases ends.
           - pi: oldest
-            pi-version: 1.0.0
+            pi-version: 1.5.1
           # The release pinned in package.json devDependencies. Renovate bumps it.
           - pi: latest
     steps:
@@ -63,8 +63,9 @@ jobs:
         run: |
           npm install --no-save \
             "@earendil-works/pi-coding-agent@${PI_VERSION}" \
-            "@earendil-works/pi-ai@${PI_VERSION}"
-          for PKG in "@earendil-works/pi-coding-agent" "@earendil-works/pi-ai"; do
+            "@earendil-works/pi-ai@${PI_VERSION}" \
+            "@earendil-works/pi-mcp@${PI_VERSION}"
+          for PKG in "@earendil-works/pi-coding-agent" "@earendil-works/pi-ai" "@earendil-works/pi-mcp"; do
             INSTALLED=$(node -e 'const { readFileSync } = require("node:fs"); const pkg = JSON.parse(readFileSync("node_modules/" + process.argv[1] + "/package.json", "utf8")); process.stdout.write(pkg.version);' "${PKG}")
             if [[ "${INSTALLED}" != "${PI_VERSION}" ]]; then
               echo "::error::${PKG} installed at ${INSTALLED}, expected ${PI_VERSION}"
