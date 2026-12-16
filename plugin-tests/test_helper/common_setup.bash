@@ -42,7 +42,6 @@ run_hook() {
 
     local payload
     payload=$(make_hook_input "$command")
-    # shellcheck disable=SC2016  # Pass literal positional parameters to the child shell.
     run env "$@" bash -c 'printf "%s" "$1" | bash "$2"' _ "$payload" "${SCRIPTS_DIR}/${script}"
 }
 
