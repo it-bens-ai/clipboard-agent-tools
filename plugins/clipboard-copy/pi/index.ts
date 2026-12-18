@@ -15,7 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { describeFailure, runGate, runScript } from "./gate.ts";
+import { describeFailure, errorMessage, runGate, runScript } from "./gate.ts";
 import type { ExtensionAPI, ExtensionContext, ToolResultEventResult } from "@earendil-works/pi-coding-agent";
 
 const PLUGIN_ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -88,10 +88,6 @@ A tool result holding one text block, with the matching MCP `CallToolResult` as 
 function textResult(text: string, isError: boolean): ToolResultEventResult {
   const content = [{ text, type: "text" as const }];
   return { content, isError, structuredContent: { content, isError } };
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 /**

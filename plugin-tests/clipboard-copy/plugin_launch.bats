@@ -75,14 +75,21 @@ INITIALIZE_REQUEST='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"pro
     jq -e '.hookSpecificOutput.hookEventName == "SessionStart"' <<<"${output}" >/dev/null
 }
 
-@test "hook launchers fail when the host omits the plugin root" {
+assert_hook_root_missing() {
     local hook_command
-    while IFS= read -r hook_command; do
-        run bash -c '
-            printf "%s\n" "{}" |
-                env -u CODEX_PLUGIN_ROOT -u PLUGIN_ROOT -u CLAUDE_PLUGIN_ROOT bash -c "$1"
-        ' _ "${hook_command}"
-        assert_failure
-        assert_output --partial "clipboard-copy: plugin root is unavailable"
-    done < <(jq -r '.hooks[][] | .hooks[] | .command' "${HOOKS_CONFIG}")
+    hook_command=$(jq -er --arg event "$1" '.hooks[$event][0].hooks[0].command' "${HOOKS_CONFIG}")
+    run bash -c '
+        printf "%s\n" "{}" |
+            env -u CODEX_PLUGIN_ROOT -u PLUGIN_ROOT -u CLAUDE_PLUGIN_ROOT bash -c "$1"
+    ' _ "${hook_command}"
+    assert_failure 1
+    assert_output 'clipboard-copy: plugin root is unavailable'
+}
+
+@test "SessionStart launcher fails when the host omits the plugin root" {
+    assert_hook_root_missing SessionStart
+}
+
+@test "PreToolUse launcher fails when the host omits the plugin root" {
+    assert_hook_root_missing PreToolUse
 }

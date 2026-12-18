@@ -1,4 +1,4 @@
-# Clipboard Agent Tools — Agent Guide
+# Clipboard Agent Tools: Agent Guide
 
 This file routes tasks to files and lists the rules for working in the repository.
 
@@ -15,10 +15,9 @@ This file routes tasks to files and lists the rules for working in the repositor
 
 Plugin changes start at `plugins/clipboard-copy/AGENTS.md`.
 
-## Rules
+## Before editing
 
 - Do not `git add` or commit until asked. Commit messages use conventional-commit format.
-- Run the checks in `docs/development.md` §Testing before asking for review.
-- Never edit `plugins/clipboard-copy/shared/mcpserver_core.sh`; change `.mcp-sdk.lock` and re-vendor with `.github/scripts/vendor-mcp-sdk.sh` (`docs/development.md` §Vendored MCP SDK).
-- The Codex and Pi commands in `docs/development.md` §Local validation alter the user's Codex and Pi configuration. Run them only when the task is to install locally.
-- A change to `package.json` `files` changes what npm publishes; keep `docs/development.md` §Hosts in step with it.
+- Run the checks before asking for review (`docs/development.md` §Testing).
+- The Codex and Pi local-install commands alter the user's Codex and Pi configuration. Run them only when the task is to install locally (`docs/development.md` §Local validation).
+- A change to `package.json` `files` changes what npm publishes; update the description of the published files to match (`docs/development.md` §Hosts).

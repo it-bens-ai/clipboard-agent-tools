@@ -47,11 +47,12 @@ run_server() {
 }
 
 @test "server advertises its shipped tools" {
-    run bash -c 'printf "%s\n" \
+    run --separate-stderr bash -c 'printf "%s\n" \
         "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{}}" \
         "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{}}" \
         | bash "$1"' _ "${PLUGIN_COPY}/mcp-server-clipboard/server.sh"
     assert_success
-    assert_output --partial '"name":"clipboard_copy"'
-    assert_output --partial '"name":"clipboard_copy_file"'
+    run jq -c 'select(.id == 2) | [.result.tools[].name] | sort' <<<"${output}"
+    assert_success
+    assert_output '["clipboard_copy","clipboard_copy_file"]'
 }

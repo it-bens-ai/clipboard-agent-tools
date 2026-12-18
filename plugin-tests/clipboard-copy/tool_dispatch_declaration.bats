@@ -28,6 +28,6 @@ call_tool() {
 @test "a declared tool still reaches its argument validation" {
     run call_tool clipboard_copy
     assert_success
-    jq -e '.result.isError == true and (.result.content[0].text | contains("text"))' \
+    jq -e '.result.isError == true and .result.content[0].text == "Missing required parameter(s): text."' \
         <<<"${output}" >/dev/null
 }

@@ -31,19 +31,6 @@ extract_context() {
 # JSON output structure
 # ============================================================================
 
-# bats test_tags=output
-@test "outputs valid JSON" {
-    run_session_start
-    assert_success
-    echo "$output" | jq -e . >/dev/null
-}
-
-@test "hookEventName is SessionStart" {
-    run_session_start
-    assert_success
-    echo "$output" | jq -e '.hookSpecificOutput.hookEventName == "SessionStart"' >/dev/null
-}
-
 @test "additionalContext is a non-empty string" {
     run_session_start
     assert_success
@@ -84,7 +71,7 @@ extract_context() {
     [[ "$context" == *"xclip"* ]]
     [[ "$context" == *"xsel"* ]]
     [[ "$context" == *"clip.exe"* ]]
-    [[ "$context" == *"clip"* ]]
+    [[ "$context" == *"\`clip\`"* ]]
 }
 
 @test "directive bans reprinting copied content into the session" {

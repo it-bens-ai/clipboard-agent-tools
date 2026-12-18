@@ -144,10 +144,8 @@ test("a gate that exits 2 without reading its 1 MB input still blocks and raises
   assert.deepEqual(unhandled, []);
 });
 
-test("a gate that outlives its timeout blocks with a failure, and its background children are killed", { timeout: 10_000 }, async (t) => {
-  const dir = makeTemporaryDirectory(t);
-  const pidFile = join(dir, "sleep.pid");
-  const script = writeScript(dir, `sleep 37 &\nprintf '%s' "$!" > '${pidFile}'\nwait\n`);
+test("a gate that outlives its timeout blocks with a failure", { timeout: 10_000 }, async (t) => {
+  const script = writeScript(makeTemporaryDirectory(t), "sleep 37 &\nwait\n");
 
   const result = await runGate(script, {}, 500);
 
@@ -155,6 +153,15 @@ test("a gate that outlives its timeout blocks with a failure, and its background
     block: true,
     failure: "did not finish: it timed out, could not start, or was killed by a signal",
   });
+});
+
+test("a gate that outlives its timeout kills its background children", { timeout: 10_000 }, async (t) => {
+  const dir = makeTemporaryDirectory(t);
+  const pidFile = join(dir, "sleep.pid");
+  const script = writeScript(dir, `sleep 37 &\nprintf '%s' "$!" > '${pidFile}'\nwait\n`);
+
+  await runGate(script, {}, 500);
+
   const sleepPid = Number(readFileSync(pidFile, "utf8"));
   // SIGKILL delivery and reaping of the orphaned sleep are asynchronous; poll briefly.
   for (let attempt = 0; attempt < 40 && isProcessAlive(sleepPid); attempt++) {

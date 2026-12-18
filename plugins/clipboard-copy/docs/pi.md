@@ -4,11 +4,15 @@ The repository root is a Pi package whose extension is `pi/index.ts`. The extens
 
 ## Supported versions
 
-The oldest supported Pi release is 1.5.1; the platform and Node.js requirements are in the repository README's [Requirements](../../../README.md#requirements). CI tests the package against the oldest supported release and against the release pinned in `devDependencies`. Pi has shipped breaking changes in 1.x minor and patch releases, so a release newer than the pinned one is untested. The package declares `@earendil-works/pi-coding-agent` as a peer dependency with the range `*`, as Pi's package documentation asks, because Pi loads the extension against its own copy and does not check the range.
+The oldest supported Pi release is 1.5.1; the platform and Node.js requirements are in the repository README's [Requirements](../../../README.md#requirements). CI is described in the repository's [Development](../../../docs/development.md#ci) guide. Pi has shipped breaking changes in 1.x minor and patch releases, so a release newer than the pinned one is untested. The package declares `@earendil-works/pi-coding-agent` as a peer dependency with the range `*`, as Pi's package documentation asks, because Pi loads the extension against its own copy and does not check the range.
 
 ## Tools
 
-When the session starts, the extension registers `mcp-server-clipboard/server.sh` as the MCP server `clipboard-copy` with `exposure: "codemode"`. Pi does not declare codemode tools to the model unless `tool_search` loads them; `hooks/prompts/host-pi.md` tells the model not to load them that way, because a load adds their declarations mid-session. The model calls them from scripts of Pi's `codemode` tool, under the names `mcp__clipboard_copy__clipboard_copy` and `mcp__clipboard_copy__clipboard_copy_file`. With `"autoEnableCodemode": false` beside `mcpServers` in Pi's MCP configuration, Pi does not activate `codemode` automatically; unless `codemode` or `tool_search` is active through another setting or server, the model cannot reach the tools and Pi warns once. The server runs with `CLIPBOARD_COPY_HOST=pi` and `CLIPBOARD_COPY_OSC52_DIR` set.
+When the session starts, the extension registers `mcp-server-clipboard/server.sh` as the MCP server `clipboard-copy` with `exposure: "codemode"`. The server runs with `CLIPBOARD_COPY_HOST=pi` and `CLIPBOARD_COPY_OSC52_DIR` set.
+
+Pi does not declare codemode tools to the model unless `tool_search` loads them. `hooks/prompts/host-pi.md` tells the model not to load them that way, because a load adds their declarations mid-session. The model calls them from scripts of Pi's `codemode` tool, under the names `mcp__clipboard_copy__clipboard_copy` and `mcp__clipboard_copy__clipboard_copy_file`.
+
+With `"autoEnableCodemode": false` beside `mcpServers` in Pi's MCP configuration, Pi does not activate `codemode` automatically. Unless `codemode` or `tool_search` is active through another setting or server, the model cannot reach the tools and Pi warns once.
 
 The tools take the same arguments and return the same results as on the other hosts; see [Tools](tools.md). A `codemode` script receives the tool's result object, with `content` and `isError`, as the call's value. A copy that the server or the extension reports as failed resolves to a value with `"isError":true`. A call whose arguments Pi rejects before the server runs, such as one without `text`, throws in the script with Pi's validation message.
 
