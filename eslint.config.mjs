@@ -9,12 +9,10 @@ import unicorn from 'eslint-plugin-unicorn';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  // Global ignores
   {
     ignores: ['.bats/**', 'eslint.config.mjs'],
   },
 
-  // Base JavaScript and TypeScript strict configuration
   eslint.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   ...tseslint.configs.stylisticTypeChecked,
@@ -40,7 +38,6 @@ export default tseslint.config(
       unicorn,
     },
     rules: {
-      // TypeScript-ESLint strict rules
       '@typescript-eslint/explicit-function-return-type': [
         'error',
         {
@@ -96,7 +93,6 @@ export default tseslint.config(
         },
       ],
 
-      // Unicorn recommended rules
       ...unicorn.configs.recommended.rules,
       'unicorn/name-replacements': [
         'error',
@@ -120,10 +116,8 @@ export default tseslint.config(
         },
       ],
 
-      // SonarJS recommended rules
       ...sonarjs.configs.recommended.rules,
 
-      // Perfectionist sorting rules
       'perfectionist/sort-imports': [
         'error',
         {
@@ -177,18 +171,14 @@ export default tseslint.config(
         },
       ],
 
-      // Promise plugin rules
       ...promisePlugin.configs.recommended.rules,
 
-      // Regexp plugin rules
       ...regexpPlugin.configs.recommended.rules,
 
-      // Node.js rules
       ...nodePlugin.configs['flat/recommended-module'].rules,
       'n/no-missing-import': 'off', // TypeScript resolves imports, including the .ts extensions
       'n/require-child-process-timeout': 'error', // Every child process call carries a timeout so a hang fails instead of blocking
 
-      // General strict rules
       'no-console': 'error',
       'prefer-const': 'error',
       'no-var': 'error',

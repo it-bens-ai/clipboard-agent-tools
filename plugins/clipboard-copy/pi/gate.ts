@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 
-export interface ScriptResult {
+interface ScriptResult {
   code: number | null;
   /**
   Why the script's process group could not be killed after the timeout, when that failed.
@@ -15,13 +15,17 @@ Sends `signal` to `pid`, as `process.kill` does: a negative `pid` names a proces
 */
 type Kill = (pid: number, signal: NodeJS.Signals) => void;
 
+export function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 const EMPTY_BLOCK_REASON = "clipboard-copy: the clipboard check blocked the command without a reason.";
 
 /**
 A gate script that neither allowed (exit 0) nor blocked (exit 2) the call still blocks it, with a
 `failure` that says what went wrong in place of the script's `reason`.
 */
-export type GateResult = { block: false } | { block: true; failure: string } | { block: true; reason: string };
+type GateResult = { block: false } | { block: true; failure: string } | { block: true; reason: string };
 
 /**
 Runs `bash <script>` with `input` as JSON on stdin and `CLIPBOARD_COPY_HOST=pi` in its environment.
@@ -69,7 +73,7 @@ export function runScript(
         }
       } catch (error) {
         if (!(error instanceof Error && "code" in error && error.code === "ESRCH")) {
-          settle({ code: null, killFailure: error instanceof Error ? error.message : String(error), stderr: "", stdout: "" });
+          settle({ code: null, killFailure: errorMessage(error), stderr: "", stdout: "" });
           return;
         }
       }
