@@ -8,7 +8,7 @@ Writes inline text to the system clipboard.
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| `text` | string | yes | The text to copy. Sent verbatim — no trailing newline appended. |
+| `text` | string | yes | The text to copy. Sent verbatim, with no trailing newline appended. |
 
 The text must be a non-empty string. Text made only of newlines or NUL bytes is copied as it is.
 

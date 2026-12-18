@@ -29,7 +29,7 @@ Other requirements are in the repository README's [Requirements](../../../README
 
 ## OSC 52 fallback
 
-When no native utility is available — over SSH, in containers, in restricted environments — the server writes an [OSC 52](https://www.xfree86.org/current/ctlseqs.html) terminal escape sequence to `/dev/tty`. The sequence never goes to stdout, which carries the MCP JSON-RPC stream. When `/dev/tty` is not writable, the call returns an error.
+When no native utility is available (over SSH, in containers, in restricted environments), the server writes an [OSC 52](https://www.xfree86.org/current/ctlseqs.html) terminal escape sequence to `/dev/tty`. The sequence never goes to stdout, which carries the MCP JSON-RPC stream. When `/dev/tty` is not writable, the call returns an error.
 
 The payload is base64-encoded with `base64`, or with `openssl` when `base64` is missing. With neither installed, the OSC 52 fallback fails.
 

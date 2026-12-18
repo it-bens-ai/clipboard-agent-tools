@@ -1,6 +1,6 @@
 # Architecture
 
-The plugin is one Bash MCP server, two hook scripts with their prompt files, and a Pi extension. Claude Code, Codex, and Pi share the server, the hook scripts, and the directive prompt; the repository's [Development](https://github.com/it-bens-ai/clipboard-agent-tools/blob/main/docs/development.md#hosts) guide lists which manifest each host reads.
+The plugin is one Bash MCP server, two hook scripts with their prompt files, and a Pi extension. The repository's [Development](https://github.com/it-bens-ai/clipboard-agent-tools/blob/main/docs/development.md#hosts) guide lists which manifest each host reads.
 
 ## File layout
 
@@ -53,7 +53,7 @@ plugins/clipboard-copy/
 Echoes a backend name with no side effects, in the [Detection order](backends.md#detection-order).
 
 #### `_clipboard_b64()` (in `lib/clipboard.sh`)
-Base64-encodes stdin without line wraps: `base64 -w 0` (GNU), `base64 | tr -d '\r\n'` (BSD/macOS), else `openssl base64 -A`. Returns 1 when the encoder fails or neither is reachable. It sets `pipefail` scoped by `local -`, so the BSD pipeline keeps base64's status when `lib/clipboard.sh` is sourced on its own, as the tests do.
+Base64-encodes stdin without line wraps: `base64 -w 0` for GNU, `base64 | tr -d '\r\n'` for base64 builds that reject `-w`, else `openssl base64 -A`. Returns 1 when the encoder fails or neither is reachable. It sets `pipefail` scoped by `local -`, so the pipeline keeps base64's status when `lib/clipboard.sh` is sourced on its own, as the tests do.
 
 #### `_clipboard_write_backend(backend, bytes)` (in `lib/clipboard.sh`)
 Pipes stdin to the backend utility (`pbcopy`, `wl-copy`, `xclip -selection clipboard`, `xsel --clipboard --input`, `clip.exe`, `clip`). For `osc52` it builds the sequence, tmux-wrapped when `$TMUX` is set, and writes it to `/dev/tty`, or passes it to `_clipboard_osc52_handoff` when `CLIPBOARD_COPY_OSC52_DIR` is non-empty. The handoff path needs `bytes`: it derives the base64 length from the count and applies the size cap before any encoder runs. An unknown backend returns 1 with `Error: unknown clipboard backend: <id>`.
@@ -94,7 +94,7 @@ Reads the hook input JSON from stdin, puts `.tool_input.command` in the `COMMAND
 Exits 1 with the [Unsupported host](hooks.md#unsupported-host) message for any `CLIPBOARD_COPY_HOST` other than `pi` or unset. Both entry scripts call it.
 
 #### `block_clipboard(tool, hint)` (in `lib/common.sh`)
-Writes a host-neutral block message (the MCP tool, the command, and the hint) to stderr and exits 2. With `CLIPBOARD_COPY_HOST=pi` the first line tells the model to call `tools.mcp__clipboard_copy__<tool>(...)` from a `codemode` script, and the hint names each tool in that call form. An already-qualified name is never prefixed twice, and a hint name already written as `tools.mcp__clipboard_copy__…(...)` is left as is.
+Writes a host-neutral block message (the MCP tool, the command, and the hint) to stderr and exits 2. With `CLIPBOARD_COPY_HOST=pi` the first line tells the model to call `tools.mcp__clipboard_copy__<tool>(...)` from a `codemode` script. The hint rewrites bare `clipboard_copy` and `clipboard_copy_file` names to `tools.mcp__clipboard_copy__<name>(...)`.
 
 #### `check-clipboard.sh` (entry point)
 Calls `parse_hook_input`, then `validate_clipboard_host`, then matches `$COMMAND` with `grep -E` patterns anchored at segment starts (`^|;|&&|\|`). For `xclip` and `xsel`, `check_paste_segments(tool, paste_pattern, hint)` returns at once when the tool name is absent from the command. Otherwise it extracts every call of the tool with one `grep -oE`, from a segment start up to the next `|`, `;` or `&`, and blocks the first call that does not match the paste pattern. A grep failure or an invalid paste pattern blocks, so a failed scan never reads as a paste. [Bash enforcement](hooks.md#bash-enforcement) lists what the patterns block.
@@ -111,7 +111,11 @@ Registers the event handlers; loading the extension alone creates nothing. [Pi](
 - `session_shutdown` removes the handoff directory when the session created one.
 
 #### `handBack(dir, name, summary, ctx)` (in `pi/index.ts`)
-Opens the handoff file with `O_NOFOLLOW` and `O_NONBLOCK`, then checks with `fstat` that it is a regular file owned by the current user. A symlink at the name fails instead of being followed out of `dir`, and a FIFO opens at once and then fails the regular-file check. The name pattern admits no path separator, so no containment check is needed. Reads through the descriptor, deletes the file, writes the sequence to `process.stdout`, and returns `summary`. When a check fails it first removes whatever is at the name (`rmdir` for a directory, otherwise unlink without following a link) and appends `; removing it failed too: <reason>` when that fails. It returns an error result, with nothing written, when the file holds no OSC 52 sequence (plain or tmux-wrapped), `ctx.mode` is not `"tui"`, or stdout is not a TTY. The `tool_result` handler turns a thrown error into an error result, because Pi drops a handler's exception and keeps the original result.
+Opens the handoff file with `O_NOFOLLOW` and `O_NONBLOCK`, then checks with `fstat` that it is a regular file owned by the current user. A symlink at the name fails instead of being followed out of `dir`, and a FIFO opens at once and then fails the regular-file check. The name pattern admits no path separator, so no containment check is needed.
+
+Reads through the descriptor, deletes the file, writes the sequence to `process.stdout`, and returns `summary`. When a check fails it first removes whatever is at the name (`rmdir` for a directory, otherwise unlink without following a link). It appends `; removing it failed too: <reason>` when that fails.
+
+It returns an error result, with nothing written, when the file holds no OSC 52 sequence (plain or tmux-wrapped). It also returns one when `ctx.mode` is not `"tui"` or stdout is not a TTY. The `tool_result` handler turns a thrown error into an error result, because Pi drops a handler's exception and keeps the original result.
 
 #### `runScript(script, input, timeoutMs, kill)` / `runGate(script, input, timeoutMs)` (in `pi/gate.ts`)
 `runScript` runs `bash <script>` in its own process group with `input` as JSON on stdin and `CLIPBOARD_COPY_HOST=pi` added to the environment. It never rejects: a failed spawn or the timeout resolves with `code: null`. The timeout kills the whole process group with `kill`, which defaults to `process.kill`; a kill error other than `ESRCH` is reported as `killFailure`. `runGate` maps exit 0 to allow, exit 2 to a block with the trimmed stderr as the reason (a fixed reason when it is blank), and anything else to a block with a `failure` description.

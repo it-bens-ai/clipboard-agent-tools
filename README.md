@@ -13,7 +13,7 @@
 
 A marketplace repository for clipboard tools that AI coding agents call as MCP tools.
 
-The [`clipboard-copy`](./plugins/clipboard-copy/) plugin runs a Bash MCP server exposing `clipboard_copy` (inline text) and `clipboard_copy_file` (contents of a file at an absolute path). It uses the platform clipboard utility and falls back to OSC 52 escape sequences over SSH and in headless environments. Hooks on Claude Code and Codex, and the extension on Pi, name the MCP tools at session start and block native clipboard-write Bash commands.
+The [`clipboard-copy`](./plugins/clipboard-copy/) plugin is a Bash MCP server with two clipboard tools. See the [plugin README](./plugins/clipboard-copy/README.md).
 
 ## Components
 
@@ -61,7 +61,7 @@ To install from the Git repository instead:
 pi install git:github.com/it-bens-ai/clipboard-agent-tools
 ```
 
-Run `pi list` to check that the package is configured. On Pi the model calls the tools from `codemode` scripts; see the plugin's [Pi](./plugins/clipboard-copy/docs/pi.md) guide.
+Run `pi list` to check that the package is configured. See the plugin's [Pi](./plugins/clipboard-copy/docs/pi.md) guide.
 
 ## Documentation
 

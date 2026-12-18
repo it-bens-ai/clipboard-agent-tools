@@ -14,21 +14,21 @@ Each suite carries the file tag `clipboard-copy` plus one area tag: `hook`, `det
 
 ## Suites
 
-- `check_clipboard.bats` — the PreToolUse block/allow matrix, chaining and false-positive guards, the per-call paste-flag rule for `xclip` and `xsel`, the paste-flag hint line, the block message per `CLIPBOARD_COPY_HOST`, the unsupported-host exit, and the empty command.
-- `detect_backend.bats` — the `_clipboard_detect_backend` cascade across OS, installed utilities, and display variables.
-- `tool_clipboard_copy_file.bats` — every path-validation branch and byte-exact capture on success, with `_clipboard_send_stdin` stubbed; smoke-checks `tool_clipboard_copy` text validation.
-- `server_startup_tools_list.bats` — startup refuses a missing, invalid, multi-document, or wrongly shaped tool list.
-- `tool_dispatch_declaration.bats` — an undeclared sourced tool cannot dispatch; a declared one can.
-- `tool_schemas.bats` — required fields against properties, and the SDK validator with valid and missing arguments.
-- `server_tools_call.bats` — `tools/call` through `server.sh`: schema refusals, result text, newline and NUL bytes reaching the backend, UTF-8 byte counts, and backend stderr on success and failure.
-- `send_stdin.bats` — `_clipboard_send_stdin` and `_clipboard_b64`: encoder failures, unreadable stderr capture, and a missing `MCP_CALL_TMPDIR`.
-- `plugin_launch.bats` — the Codex MCP launcher and its `initialize`, and the plugin-root resolution of the hook launchers in `hooks/hooks.json`.
-- `session_start.bats` — the JSON shape, the directive content, the failure paths, and the output per `CLIPBOARD_COPY_HOST`.
-- `osc52_handoff.bats` — the handoff through `server.sh` with a `uname` shim forcing `osc52`: file contents and mode, the size cap, every directory refusal, the host check, and cleanup after failures.
-- `pi_e2e.bats` — the real Pi binary (`node_modules/.bin/pi`) offline with a scripted model (`fixtures/pi/driver.ts`) and a stubbed `pbcopy`. Scenarios: `codemode` (Git-clone and `npm pack` layouts; copies through `codemode` scripts, including a text literal escaped as `hooks/prompts/host-pi.md` says and a call Pi rejects, the Pi block message, the first request's declared tools, and no system message after a request's leading one that adds or removes a tool), `osc52`, and `tui` under a pseudo-terminal.
-- `pi/gate.test.ts` — `runScript` and `runGate`: input, environment, exit statuses, a missing script, blank stderr, the timeout, and kill failures.
-- `pi/index.test.ts` — the extension against a fake Pi (`pi/fake-pi.ts`) and Pi's own validators (`pi/pi-internals.ts`) and tool naming (`@earendil-works/pi-mcp`): registration, directive, Bash check failures, and every `handBack` outcome.
-- `pi/temporary-directory.ts` — `makeTemporaryDirectory(t)`, a per-test temp directory the Node test files import.
+- `check_clipboard.bats`: the PreToolUse block/allow matrix, chaining and false-positive guards, the per-call paste-flag rule for `xclip` and `xsel`, the paste-flag hint line, the block message per `CLIPBOARD_COPY_HOST`, the unsupported-host exit, and the empty command.
+- `detect_backend.bats`: the `_clipboard_detect_backend` cascade across OS, installed utilities, and display variables.
+- `tool_clipboard_copy_file.bats`: every path-validation branch and byte-exact capture on success, with `_clipboard_send_stdin` stubbed; smoke-checks `tool_clipboard_copy` text validation.
+- `server_startup_tools_list.bats`: startup refuses a missing, invalid, multi-document, or wrongly shaped tool list.
+- `tool_dispatch_declaration.bats`: an undeclared sourced tool cannot dispatch; a declared one can.
+- `tool_schemas.bats`: the SDK validator with valid arguments and with missing required arguments.
+- `server_tools_call.bats`: `tools/call` through `server.sh` (schema refusals, result text, newline and NUL bytes reaching the backend, UTF-8 byte counts, and backend stderr on success and failure).
+- `send_stdin.bats`: `_clipboard_send_stdin` and `_clipboard_b64` (encoder failures, unreadable stderr capture, and a missing `MCP_CALL_TMPDIR`).
+- `plugin_launch.bats`: the Codex MCP launcher and its `initialize`, and the plugin-root resolution of the hook launchers in `hooks/hooks.json`.
+- `session_start.bats`: the directive content, the failure paths, and the output per `CLIPBOARD_COPY_HOST`.
+- `osc52_handoff.bats`: the handoff through `server.sh` with a `uname` shim forcing `osc52` (file contents and mode, the size cap, every directory refusal, the host check, and cleanup after failures).
+- `pi_e2e.bats`: the real Pi binary (`node_modules/.bin/pi`) offline with a scripted model (`fixtures/pi/driver.ts`) and a stubbed `pbcopy`. Scenarios: `codemode`, `osc52`, and `tui` under a pseudo-terminal, with `codemode` covering Git-clone and `npm pack` layouts and copies through `codemode` scripts. It also covers a text literal escaped as `hooks/prompts/host-pi.md` says, a call Pi rejects, the Pi block message, and the first request's declared tools. It checks that no system message after a request's leading one adds or removes a tool.
+- `pi/gate.test.ts`: `runScript` and `runGate` (input, environment, exit statuses, a missing script, blank stderr, the timeout, and kill failures).
+- `pi/index.test.ts`: the extension against a fake Pi (`pi/fake-pi.ts`) and Pi's own validators (`pi/pi-internals.ts`) and tool naming (`@earendil-works/pi-mcp`): registration, directive, Bash check failures, and every `handBack` outcome.
+- `pi/temporary-directory.ts`: `makeTemporaryDirectory(t)`, a per-test temp directory the Node test files import.
 
 `pi_e2e.bats` skips without `npm ci`. It needs GNU `timeout` or `gtimeout`, and a `script` that takes a command (BSD) or `-c` (util-linux).
 

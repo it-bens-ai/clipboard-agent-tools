@@ -14,8 +14,8 @@ The agent calls `clipboard_copy` with the text, and the server copies it with th
 
 ## Tools
 
-- `clipboard_copy` — copies the `text` argument to the clipboard, byte for byte.
-- `clipboard_copy_file` — copies the contents of the file at the absolute `path` argument.
+- `clipboard_copy`: copies the `text` argument to the clipboard, byte for byte.
+- `clipboard_copy_file`: copies the contents of the file at the absolute `path` argument.
 
 ## Documentation
 

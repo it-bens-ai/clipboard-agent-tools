@@ -1,4 +1,4 @@
-# clipboard-copy — Agent Guide
+# clipboard-copy: Agent Guide
 
 This file routes tasks to files and lists the rules for editing the plugin.
 
@@ -9,12 +9,12 @@ The topic docs under `docs/` are indexed in `README.md` §Documentation. Reposit
 ## Before editing
 
 - Keep the plugin working on Claude Code, Codex, and Pi (`../../docs/development.md` §Hosts).
-- Keep `hooks/hooks.json` valid for both Claude Code and Codex. Resolve the plugin root from `PLUGIN_ROOT` or `CLAUDE_PLUGIN_ROOT` and fail when neither is set; never probe cwd-relative fallback paths (`docs/hooks.md` §Hooks).
-- Codex files are additive. Never replace a Claude Code file to add Codex support.
+- Keep `hooks/hooks.json` valid for both Claude Code and Codex, and never probe cwd-relative fallback paths for the plugin root (`docs/hooks.md` §Plugin root).
+- Codex files are additive. Never replace a Claude Code file to add Codex support (`../../docs/development.md` §Hosts).
 - Pi-specific wording goes in `hooks/prompts/host-pi.md` or behind `CLIPBOARD_COPY_HOST=pi`, never into `hooks/prompts/mcp-tool-directives.md` (`docs/pi.md` §Directive).
 - Keep the `block_clipboard` message free of Claude-only or Codex-only terminology (`docs/architecture.md` §Key functions).
-- Never edit `shared/mcpserver_core.sh`. It is vendored from `shopwareLabs/bash-mcp-sdk`; protocol changes go to that repository (`../../docs/development.md` §Vendored MCP SDK).
-- When behavior changes, update the `docs/` file that owns it and add an entry to `CHANGELOG.md`. A new test suite gets a bullet in `docs/testing.md` §Suites.
+- Never edit `shared/mcpserver_core.sh` (`../../docs/development.md` §Vendored MCP SDK).
+- When behavior changes, update the `docs/` file that owns it and add an entry to `CHANGELOG.md`. A new test suite gets a bullet in the testing guide (`docs/testing.md` §Suites).
 
 ## Navigation
 
@@ -24,7 +24,7 @@ The topic docs under `docs/` are indexed in `README.md` §Documentation. Reposit
 | Add a new clipboard backend | `mcp-server-clipboard/lib/clipboard.sh` — extend `_clipboard_detect_backend` and `_clipboard_write_backend` |
 | Change OSC 52 wrapping (e.g. screen support) | `mcp-server-clipboard/lib/clipboard.sh` — `osc52` branch in `_clipboard_write_backend` |
 | Change how backend stderr and failures reach the tool result | `mcp-server-clipboard/lib/clipboard.sh` — `_clipboard_send_stdin` |
-| Add a new MCP tool | Add `tool_<name>` to `lib/clipboard.sh` and a schema entry to `mcp-server-clipboard/tools.json` |
+| Add a new MCP tool | Add `tool_<name>` to `mcp-server-clipboard/lib/clipboard.sh` and a schema entry to `mcp-server-clipboard/tools.json` |
 | Update tool descriptions / schemas | `mcp-server-clipboard/tools.json` |
 | Adjust the SessionStart directive text | `hooks/prompts/mcp-tool-directives.md` |
 | Change how the SessionStart directive is assembled or emitted | `hooks/scripts/session-start.sh` |
