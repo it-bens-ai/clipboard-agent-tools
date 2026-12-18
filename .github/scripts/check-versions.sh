@@ -30,6 +30,7 @@ manifest_version() {
 package_version=$(manifest_version package.json '.version')
 claude_version=$(manifest_version plugins/clipboard-copy/.claude-plugin/plugin.json '.version')
 codex_version=$(manifest_version plugins/clipboard-copy/.codex-plugin/plugin.json '.version')
+# The Codex manifest carries a build suffix after + that the comparison ignores.
 codex_version="${codex_version%%+*}"
 config_version=$(manifest_version plugins/clipboard-copy/mcp-server-clipboard/config.json '.serverInfo.version')
 

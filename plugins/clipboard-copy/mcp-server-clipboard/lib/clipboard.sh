@@ -36,7 +36,7 @@ _clipboard_detect_backend() {
 }
 
 # Base64-encode stdin without line wrapping. Handles GNU base64 (-w 0),
-# BSD/macOS base64 (no -w but emits a single line for small input — strip newlines),
+# base64 builds that reject -w (strip newlines),
 # and falls back to openssl when base64 is missing.
 _clipboard_b64() {
     # The server already runs with pipefail. Setting it here, scoped to this

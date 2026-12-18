@@ -11,6 +11,7 @@
 #   0 - command allowed
 #   1 - unsupported CLIPBOARD_COPY_HOST
 #   2 - command blocked with a message shown to the agent
+#   other - jq's status when it cannot read .tool_input.command from the input
 
 set -euo pipefail
 
@@ -50,6 +51,7 @@ fi
 # every call needs -o / -out / --output before the next |, ; or &.
 # Globals:
 #   COMMAND - the Bash command being checked.
+#   HINT - the base block hint.
 # Arguments:
 #   $1 - tool name, interpolated into the segment regex unescaped; callers
 #        pass a plain name such as xclip, never a pattern.

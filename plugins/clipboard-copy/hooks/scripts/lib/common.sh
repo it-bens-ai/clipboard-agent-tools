@@ -6,8 +6,9 @@
 #   COMMAND - The bash command being checked
 
 # Read the JSON tool-call input from stdin and extract .tool_input.command.
-# Exits 0 (allow) when the command field is empty so we never block on
-# malformed/empty input.
+# Exits 0 (allow) when the command field is empty. Input that is not JSON
+# fails loudly instead: jq reports it on stderr and its non-zero status ends
+# the script.
 parse_hook_input() {
     local input
     input=$(cat)
