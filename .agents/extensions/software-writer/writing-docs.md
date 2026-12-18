@@ -21,10 +21,10 @@
   Runtime prompt text under `plugins/clipboard-copy/hooks/prompts/` is a runtime file, not a documentation surface.
 - `docs.pointer_file` = `AGENTS.md`. Both `AGENTS.md` files route with plain file paths and no `@` include. `plugins/clipboard-copy/AGENTS.md` also keeps its `## Navigation` task-to-file table, which is exempt from the pointer line limit.
 - `docs.jargon_home` = none; each topic doc defines the terms it uses
-- `docs.changelog` = `plugins/clipboard-copy/CHANGELOG.md`; Keep a Changelog with `## [x.y.z] - YYYY-MM-DD` entries. Each release version matches `package.json`, `plugins/clipboard-copy/.claude-plugin/plugin.json`, the part before `+` in `plugins/clipboard-copy/.codex-plugin/plugin.json`, and `serverInfo.version` in `plugins/clipboard-copy/mcp-server-clipboard/config.json`
+- `docs.changelog` = `plugins/clipboard-copy/CHANGELOG.md`; Keep a Changelog with `## [x.y.z] - YYYY-MM-DD` entries. Each release version matches `package.json`, `plugins/clipboard-copy/.claude-plugin/plugin.json`, the part before `+` in `plugins/clipboard-copy/.codex-plugin/plugin.json`, `serverInfo.version` in `plugins/clipboard-copy/mcp-server-clipboard/config.json`, and both root `version` lines of `package-lock.json`
 
 ## Post-Step-5
 
-When the change documents altered tool, backend, hook, or Pi behavior, update the `plugins/clipboard-copy/docs/` file that owns it per `docs.surfaces`, and the one-line tool summary in `plugins/clipboard-copy/README.md` when a tool is added, removed, or renamed. Update `plugins/clipboard-copy/AGENTS.md` §Navigation when a file or function moves. Then add or extend the `## [Unreleased]` entry in `plugins/clipboard-copy/CHANGELOG.md`.
+When the change documents altered tool, backend, hook, or Pi behavior, update the `plugins/clipboard-copy/docs/` file that owns it per `docs.surfaces`, and the one-line tool summary in `plugins/clipboard-copy/README.md` when a tool is added, removed, or renamed. Update `plugins/clipboard-copy/AGENTS.md` §Navigation when a file or function moves. Then add the entry under `## [Unreleased]` in `plugins/clipboard-copy/CHANGELOG.md`, creating that heading above the newest release entry when it is missing.
 
 Before finishing, re-check every path, command, and file name the diff introduces against the repository. No CI checks documentation here.

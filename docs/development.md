@@ -22,7 +22,7 @@ package-lock.json                        # Locked npm dependency tree
 tsconfig.json                            # TypeScript type-check settings for the Pi sources and tests
 eslint.config.mjs                        # ESLint rules for the TypeScript sources
 docs/                                    # Development and release guides
-.claude/extensions/software-writer/      # Project extensions for the software-writer skills
+.agents/extensions/                      # Project extensions for the commit-message-writer and software-writer skills
 plugins/clipboard-copy/                  # THE PLUGIN: MCP server, hooks, host manifests, docs/
 plugins/clipboard-copy/pi/               # Pi extension (TypeScript)
 plugin-tests/clipboard-copy/             # BATS suites mirroring the plugin structure

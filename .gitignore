@@ -50,7 +50,6 @@ AGENTS.override.md
 !.claude/settings.json
 !.claude/skills/
 !.claude/rules/
-!.claude/extensions/
 
 # BATS testing framework (installed locally via .github/scripts/setup-bats.sh)
 .bats/

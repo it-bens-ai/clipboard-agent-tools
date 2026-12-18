@@ -1,0 +1,21 @@
+## Named-value assignments
+
+- `project.stacks` =
+  - `bash` — `plugins/**/*.sh`, `.github/scripts/*.sh`, `plugin-tests/**/*.{bats,bash,sh}`. `plugins/clipboard-copy/shared/mcpserver_core.sh` is vendored from bash-mcp-sdk at the release pinned in `.mcp-sdk.lock`; never edit it by hand, re-vendor it with `.github/scripts/vendor-mcp-sdk.sh`.
+  - `typescript` — the Pi extension `plugins/clipboard-copy/pi/*.ts`, its tests `plugin-tests/clipboard-copy/pi/*.ts`, and `plugin-tests/clipboard-copy/fixtures/pi/*.ts`. Node runs the `.ts` files directly; `tsconfig.json` only type-checks (`noEmit`, `erasableSyntaxOnly`), and `eslint.config.mjs` lints. Imports name the `.ts` extension.
+- `sweep.exclude` =
+  - `.bats/` — bats-core, bats-support and bats-assert, installed by `.github/scripts/setup-bats.sh`
+  - `.pi/npm/` — Pi project packages installed from `.pi/settings.json`
+  - `plugins/clipboard-copy/shared/mcpserver_core.sh` — vendored bash-mcp-sdk core; it carries no generated-file header
+- `sweep.tools` =
+  - `bash`: `shellcheck --norc --shell=bash -i SC2034,SC2317,SC2329 -x -f json1 -- <files>`, where `<files>` are the listed shell files. `--norc` is required: `.shellcheckrc` disables SC2034 and SC2329 for the whole repository.
+  - `typescript`: `eslint --format json .`. Read only findings of `@typescript-eslint/no-unused-vars` and of `sonarjs/` rules whose ID contains `unused` or `dead-store`.
+- `sweep.entry_points` =
+  - `tool_<name>` functions in `plugins/clipboard-copy/mcp-server-clipboard/lib/clipboard.sh`: `shared/mcpserver_core.sh` calls `tool_${tool_name}` by name for each tool `mcp-server-clipboard/tools.json` declares, and an optional `tool_<name>_cancel` the same way
+  - `plugins/clipboard-copy/hooks/scripts/session-start.sh` and `check-clipboard.sh`: run from `plugins/clipboard-copy/hooks/hooks.json` and from `plugins/clipboard-copy/pi/index.ts`
+  - `plugins/clipboard-copy/mcp-server-clipboard/server.sh`: launched from `plugins/clipboard-copy/.mcp.json`, `plugins/clipboard-copy/.codex-plugin/plugin.json`, and `plugins/clipboard-copy/pi/index.ts`
+  - The default export `clipboardCopy` of `plugins/clipboard-copy/pi/index.ts`, named by `pi.extensions` in `package.json`, and every handler it registers with `pi.on`
+  - `.github/scripts/check-versions.sh` and `.github/scripts/vendor-mcp-sdk.sh`, run from `.github/workflows/ci.yml` and `npm-publish.yml`; `.github/scripts/setup-bats.sh`, run by hand as `docs/development.md` describes
+  - BATS `setup`, `teardown`, and `setup_file` functions, and functions a suite defines inside them to replace a library function, such as the `_clipboard_send_stdin` and `log` stubs
+  - Variables set in `plugin-tests/**/test_helper/*.bash` or at a suite's top level and read by code the suite loads, such as `LIB_DIR`, `SHARED_DIR`, and `SERVER`
+  - `plugin-tests/clipboard-copy/fixtures/pi/driver.ts`, run with `pi -e` from `pi_e2e.bats`, and `fixtures/pi/pbcopy-stub.sh`, reached through a symlink `pi_e2e.bats` creates
