@@ -5,9 +5,16 @@
         "source": "github",
         "repo": "it-bens-ai/commit-message-agent-tools"
       }
+    },
+    "software-writing-agent-tools": {
+      "source": {
+        "source": "github",
+        "repo": "it-bens-ai/software-writing-agent-tools"
+      }
     }
   },
   "enabledPlugins": {
-    "commit-message-writer@commit-message-agent-tools": true
+    "commit-message-writer@commit-message-agent-tools": true,
+    "software-writer@software-writing-agent-tools": true
   }
 }
