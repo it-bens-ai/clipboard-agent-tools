@@ -58,3 +58,6 @@ AGENTS.override.md
 
 # Node (pi package development install)
 node_modules/
+
+# Pi project package installs (created by .pi/settings.json)
+.pi/npm/
