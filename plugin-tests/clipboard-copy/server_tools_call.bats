@@ -83,7 +83,7 @@ write_backend_stub() {
 
     assert_success
     jq -e '.result.isError | not' <<<"${output}" >/dev/null
-    jq -e '.result.content[0].text | contains("Copied 2 bytes to clipboard via ")' <<<"${output}" >/dev/null
+    jq -e '.result.content[0].text | test("^Copied 2 bytes to clipboard via (pbcopy|wl-copy|xclip|xsel|clip-exe|clip|osc52)$")' <<<"${output}" >/dev/null
     run cmp "${CAPTURE_FILE}" "${BATS_TEST_TMPDIR}/expected"
     assert_success
 }
@@ -128,7 +128,7 @@ write_backend_stub() {
     LC_ALL=en_US.UTF-8 call_tool clipboard_copy_file "{\"path\":\"${f}\"}"
 
     assert_success
-    jq -e '.result.content[0].text | contains("Copied 7 bytes from ")' <<<"${output}" >/dev/null
+    jq -e --arg path "$f" '.result.content[0].text as $text | ($text | capture(" via (?<backend>pbcopy|wl-copy|xclip|xsel|clip-exe|clip|osc52)$").backend) as $backend | $text == ("Copied 7 bytes from " + $path + " to clipboard via " + $backend)' <<<"${output}" >/dev/null
     run cmp "${CAPTURE_FILE}" "$f"
     assert_success
 }
@@ -154,8 +154,7 @@ write_backend_stub() {
 
     assert_success
     jq -e '.result.isError == true' <<<"${output}" >/dev/null
-    jq -e '.result.content[0].text | contains("failed with status 3")' <<<"${output}" >/dev/null
-    jq -e '.result.content[0].text | contains("backend-failure-text")' <<<"${output}" >/dev/null
+    jq -e '.result.content[0].text | test("^Error executing clipboard_copy: Error: backend (pbcopy|wl-copy|xclip|xsel|clip-exe|clip|osc52) failed with status 3: backend-failure-text$")' <<<"${output}" >/dev/null
 }
 
 # bats test_tags=error,stderr
@@ -169,8 +168,7 @@ write_backend_stub() {
 
     assert_success
     jq -e '.result.isError == true' <<<"${output}" >/dev/null
-    jq -e '.result.content[0].text | contains("failed with status 3")' <<<"${output}" >/dev/null
-    jq -e '.result.content[0].text | contains("backend-failure-text")' <<<"${output}" >/dev/null
+    jq -e '.result.content[0].text | test("^Error executing clipboard_copy_file: Error: backend (pbcopy|wl-copy|xclip|xsel|clip-exe|clip|osc52) failed with status 3: backend-failure-text$")' <<<"${output}" >/dev/null
 }
 
 # bats test_tags=validate,relative

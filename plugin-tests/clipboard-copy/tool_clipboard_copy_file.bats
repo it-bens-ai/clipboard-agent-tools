@@ -12,10 +12,6 @@ setup() {
     CAPTURE_FILE="${BATS_TEST_TMPDIR}/clipboard_capture"
     _clipboard_send_stdin() { cat > "${CAPTURE_FILE}"; }
 
-    # Pin the detected backend so the success message is predictable
-    # regardless of host environment.
-    _clipboard_detect_backend() { printf 'pbcopy\n'; }
-
     # tool_clipboard_copy stages its text in the per-call directory the MCP
     # core exports.
     export MCP_CALL_TMPDIR="${BATS_TEST_TMPDIR}/call"
@@ -42,7 +38,7 @@ setup() {
 
 # bats test_tags=validate,nonexistent
 @test "nonexistent absolute path → 'file not found'" {
-    run tool_clipboard_copy_file '{"path":"/no/such/file/here.txt"}'
+    run tool_clipboard_copy_file "$(jq -cn --arg path "${BATS_TEST_TMPDIR}/missing" '{path: $path}')"
     assert_failure
     assert_output --partial "file not found"
 }
@@ -82,7 +78,7 @@ setup() {
 
     run tool_clipboard_copy_file "{\"path\":\"${f}\"}"
     assert_success
-    assert_output --partial "Copied 18 bytes from ${f} to clipboard via pbcopy"
+    [[ "$output" =~ ^"Copied 18 bytes from ${f} to clipboard via "(pbcopy|wl-copy|xclip|xsel|clip-exe|clip|osc52)$ ]]
 
     # Verify the captured bytes match the file
     [[ -f "$CAPTURE_FILE" ]] || fail "dispatcher was not called"
@@ -98,7 +94,7 @@ line two'
 
     run tool_clipboard_copy_file "{\"path\":\"${f}\"}"
     assert_success
-    assert_output --partial "Copied 0 bytes from ${f} to clipboard via pbcopy"
+    [[ "$output" =~ ^"Copied 0 bytes from ${f} to clipboard via "(pbcopy|wl-copy|xclip|xsel|clip-exe|clip|osc52)$ ]]
     [[ -f "$CAPTURE_FILE" ]] || fail "dispatcher was not called"
 }
 
@@ -137,7 +133,7 @@ line two'
 @test "clipboard_copy with valid text → bytes reach dispatcher verbatim" {
     run tool_clipboard_copy '{"text":"hello, clipboard"}'
     assert_success
-    assert_output --partial "Copied 16 bytes to clipboard via pbcopy"
+    [[ "$output" =~ ^"Copied 16 bytes to clipboard via "(pbcopy|wl-copy|xclip|xsel|clip-exe|clip|osc52)$ ]]
 
     run cat "$CAPTURE_FILE"
     assert_output "hello, clipboard"

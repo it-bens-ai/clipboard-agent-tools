@@ -92,11 +92,13 @@ setup() {
 @test "the OSC 52 encoder fails when openssl fails" {
     local bin="${BATS_TEST_TMPDIR}/bin"
     mkdir -p "${bin}"
-    printf '#!/bin/sh\nexit 1\n' > "${bin}/openssl"
+    printf '#!/bin/sh\necho "openssl-branch-ran" >&2\nexit 1\n' > "${bin}/openssl"
     chmod +x "${bin}/openssl"
 
     run --separate-stderr bash -c 'PATH="$1"; source "$2"; printf "hello" | _clipboard_b64' \
         _ "${bin}" "${LIB_DIR}/clipboard.sh"
 
     assert_failure
+    [[ "${stderr}" == *"openssl-branch-ran"* ]] || fail "openssl branch did not run: ${stderr}"
+    [[ "${stderr}" != *"neither base64 nor openssl available"* ]] || fail "wrong encoder path: ${stderr}"
 }

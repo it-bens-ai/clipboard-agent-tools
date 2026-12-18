@@ -415,7 +415,7 @@ assert_codemode_call_threw() {
     run jq -r 'keys | join(",")' <<<"${returned}"
     assert_output "threw"
     run jq -r '.threw' <<<"${returned}"
-    assert_output --partial 'mcp__clipboard_copy__clipboard_copy'
+    assert_output $'Validation failed for tool "mcp__clipboard_copy__clipboard_copy":\n  - text: missing\n\nReceived arguments:\n{}'
 }
 
 # ============================================================================
@@ -592,6 +592,8 @@ assert_codemode_call_threw() {
     entries=$(sed -n '2p' "${BATS_FILE_TMPDIR}/git-tui/trace.jsonl.tmpdir")
     run jq -r '[.[] | select(test("(^|/)osc52\\.[A-Za-z0-9]{8}$"))] | length' <<<"${entries}"
     assert_output "0"
+    run jq -r '[.[] | select(test("(^|/)clipboard-copy-pi-"))] | length > 0' <<<"${entries}"
+    assert_output "true"
 }
 
 @test "tui: no OSC 52 handoff file or directory remains after the session" {
